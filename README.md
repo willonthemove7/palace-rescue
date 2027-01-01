@@ -20,8 +20,13 @@ on the tablet. Turn it sideways. Stop the server with Ctrl+C.
 |---|---|---|
 | Walk | ◀ ▶ | Arrows or A / D |
 | Jump | JUMP | Space, Up or W |
-| Team move, open, peek | Star / key / door button | Enter or E |
+| Team move, star zap, open, peek | Star / key / door button | Enter or E |
 | Pause, volume, mute, restart | ⏸ | P or Escape |
+
+## The showdown with Shimmer
+
+After Striker, jump over the bubbles and press the star button while Shimmer's shield is down.
+Three hits win. Nobody gets hurt: pieces of armour pop off and Shimmer gives up.
 
 ## Changing things
 

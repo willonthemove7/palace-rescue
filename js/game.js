@@ -22,6 +22,7 @@
       stars: LEVEL.stars.map(([x, h]) => ({ x, y: FLOOR - h, got: false })),
       sparks: [], count: 0, door: 0, gate: 0, cellOpen: 0,
       clankers: LEVEL.clankers.map((k, i) => ({ ...k, x: k.max, dir: -1, kind: i })),
+      boss: { state: 'wait', hits: 0, x: LEVEL.boss.x, timer: 0, reload: 0, flinch: 0, bubbles: [], shots: [] },
       striker: 'guard', cupboard: 0, usedCupboard: false, said: {}, confetti: []
     };
   }
@@ -72,7 +73,12 @@
   const atCell = () => s.mode === 'play' && Math.abs(s.p.x - (LEVEL.cell - 110)) < 120;
   const atCupboard = () => !s.usedCupboard && Math.abs(s.p.x - LEVEL.cupboard) < 70;
 
+  const fighting = () => s.boss.state === 'fight';
+  // Shimmer's shield drops for a while after each bubble he rolls.
+  const shieldDown = () => fighting() && s.boss.timer > 0.7 && s.boss.timer < 3;
+
   function actionKind() {
+    if (fighting()) return 'zap';
     if (atCell()) return 'key';
     if (atGate()) return 'team';
     if (atCupboard()) return 'door';
@@ -82,7 +88,13 @@
   function action() {
     if (s.mode !== 'play' || s.paused || s.cupboard > 0) return;
     const kind = actionKind();
-    if (kind === 'key') {
+    if (kind === 'zap') {
+      const b = s.boss;
+      if (b.reload > 0) return;
+      b.reload = 0.8;
+      A.play('zap');
+      b.shots.push({ x: s.p.x + 30, y: s.p.y - 60, open: shieldDown() });
+    } else if (kind === 'key') {
       A.play('keys'); A.play('cell');
       A.stopVoice();
       ['free', 'shimmerNo', 'cheer', 'proud'].forEach(id => A.say(id));
@@ -116,6 +128,7 @@
     p.x = Math.max(40, Math.min(LEVEL.width - 120, p.x));
     if (s.striker === 'guard') p.x = Math.min(p.x, LEVEL.gate - 110);
     p.x = Math.min(p.x, LEVEL.cell - 80);
+    if (s.boss.state !== 'beaten') p.x = Math.min(p.x, LEVEL.boss.x - 170);
     if (dir && p.ground) {
       p.step += dt * 11;
       if (Math.floor(p.step / Math.PI) !== Math.floor(oldStep / Math.PI)) {
@@ -161,6 +174,68 @@
     p.vy = -260; p.ground = false; p.coyote = 0;
   }
 
+  function updateBoss(dt) {
+    const b = s.boss, p = s.p;
+    b.flinch -= dt;
+    b.reload -= dt;
+    if (b.state === 'wait' && s.striker === 'dizzy' && p.x > LEVEL.boss.start) {
+      b.state = 'fight';
+      b.timer = -3;                 // time to hear what to do
+      A.play('alert');
+      A.say('boss1', { now: true }); A.say('boss2'); A.say('boss3');
+    }
+    if (b.state === 'beaten') {     // Shimmer shuffles out of the way
+      b.x = Math.min(LEVEL.cell + 190, b.x + 260 * dt);
+      return;
+    }
+    if (b.state !== 'fight') return;
+
+    const before = b.timer;
+    b.timer += dt;
+    if (b.timer > 3.4) b.timer = 0;
+    if ((before < 0 && b.timer >= 0) || b.timer < before) {
+      b.bubbles.push({ x: b.x - 60 });
+      A.play('bubble');
+    }
+    for (const q of b.bubbles) {
+      q.x -= 170 * dt;
+      if (p.hurt <= 0 && Math.abs(p.x - q.x) < 34 && p.y > FLOOR - 46) {
+        q.popped = true;
+        bump(q.x + 1);
+        A.play('boing'); A.say('boop', { now: true });
+      }
+    }
+    b.bubbles = b.bubbles.filter(q => !q.popped && q.x > p.x - 500);
+
+    for (const shot of b.shots) {
+      shot.x += 620 * dt;
+      const reach = shot.open ? b.x - 15 : b.x - 70;
+      if (shot.x < reach) continue;
+      shot.done = true;
+      if (!shot.open) {
+        A.play('clank');
+        burst(reach, shot.y, '#bfe8ff', 8, 130);
+        if (!A.busy) A.say('shield');
+        continue;
+      }
+      b.hits++;
+      b.flinch = 0.8;
+      b.timer = -1.2;               // a short breather after each hit
+      b.bubbles = [];
+      A.play('whoosh');
+      burst(b.x, FLOOR - 100, '#fff27a', 22, 260);
+      A.say('hit' + Math.min(3, b.hits), { now: true });
+      if (b.hits >= LEVEL.boss.hits) {
+        b.state = 'beaten';
+        b.shots = [];
+        A.play('victory');
+        A.say('beaten');
+        return;
+      }
+    }
+    b.shots = b.shots.filter(shot => !shot.done);
+  }
+
   function updatePlay(dt) {
     const p = s.p;
     if (s.cupboard > 0) { s.cupboard -= dt; return; }
@@ -204,6 +279,7 @@
         bump(k.x); A.play('clank'); A.say('bump', { now: true });
       }
     }
+    updateBoss(dt);
     if (atCell()) line('near');
   }
 
@@ -285,6 +361,36 @@
     ctx.strokeText(text, x, y); ctx.fillText(text, x, y);
   }
 
+  function shimmer(cam) {
+    const b = s.boss, t = s.t, x = b.x - cam;
+    if (x < -100 || x > W + 100) return;
+    const beaten = b.state === 'beaten';
+    SCENE.shadow(x, 40);
+    ART.draw('shimmer', x + (b.flinch > 0 ? Math.sin(t * 50) * 5 : 0), FLOOR + (beaten ? 12 : 0),
+      { t, face: -1, scale: 1.1, damage: b.hits, tilt: beaten ? -0.15 : 0 });
+    if (beaten) {
+      for (let i = 0; i < 3; i++) ART.star(x + Math.cos(t * 3 + i * 2.1) * 36, FLOOR - 160 + Math.sin(t * 3 + i * 2.1) * 9, 8, '#ffd23f');
+      return;
+    }
+    for (const q of b.bubbles) {
+      SCENE.shadow(q.x - cam, 24);
+      ART.shape(ART.oval(q.x - cam, FLOOR - 24, 24, 24), 'rgba(190,140,255,.75)', { light: [ART.oval(q.x - cam + 8, FLOOR - 34, 8, 6)], w: 3 });
+    }
+    for (const shot of b.shots) {
+      SCENE.glow(shot.x - cam, shot.y, 34, 'rgba(255,240,130,.9)');
+      ART.star(shot.x - cam, shot.y, 17, '#ffc61a', t * 8);
+    }
+    if (b.state !== 'fight') return;
+    if (!shieldDown()) {
+      ctx.beginPath(); ctx.ellipse(x, FLOOR - 78, 68, 92, 0, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(140,220,255,.28)'; ctx.fill();
+      ctx.lineWidth = 5; ctx.strokeStyle = 'rgba(200,245,255,.9)'; ctx.stroke();
+    }
+    // how many more hits are needed
+    ART.box(x - 58, FLOOR - 218, 116, 34, 17, 'rgba(255,255,255,.92)');
+    for (let i = 0; i < LEVEL.boss.hits; i++) ART.star(x - 32 + i * 32, FLOOR - 201, 13, i < LEVEL.boss.hits - b.hits ? '#c77dff' : '#e4e0ee');
+  }
+
   function scenery(cam) {
     const t = s.t;
     // Edwin and the misleading door
@@ -360,10 +466,8 @@
         ART.shape(ART.rect(px - 69, 346, 28, 24, 6), '#ffd23f');
         ART.shape(ART.oval(px - 55, 356, 4, 6), '#7a4a10', { ink: null });
       }
-      if (s.mode === 'rescue' || s.mode === 'won') {
-        ART.draw('shimmer', px + 190, FLOOR + 14, { t, face: -1, scale: 0.85, tilt: -0.15 });
-      }
     }
+    shimmer(cam);
   }
 
   function heroes(cam) {
@@ -510,12 +614,12 @@
   let shown = '';
   function syncButtons() {
     const kind = actionKind();
-    const glow = kind === 'key' || (kind === 'door') || (atGate() && teamReady());
+    const glow = kind === 'key' || kind === 'door' || (kind === 'zap' && shieldDown()) || (kind === 'team' && atGate() && teamReady());
     const key = kind + glow + teamReady();
     if (key === shown) return;
     shown = key;
-    actBtn.querySelector('.icon').textContent = { key: '🔑', door: '🚪', team: '★' }[kind];
-    actBtn.querySelector('.word').textContent = { key: 'OPEN', door: 'PEEK', team: 'TEAM' }[kind];
+    actBtn.querySelector('.icon').textContent = { key: '🔑', door: '🚪', team: '★', zap: '★' }[kind];
+    actBtn.querySelector('.word').textContent = { key: 'OPEN', door: 'PEEK', team: 'TEAM', zap: 'ZAP' }[kind];
     actBtn.classList.toggle('glow', glow);
     actBtn.classList.toggle('dim', kind === 'team' && !teamReady());
   }
