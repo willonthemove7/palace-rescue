@@ -31,6 +31,7 @@ Three hits win. Nobody gets hurt: pieces of armour pop off and Shimmer gives up.
 ## Changing things
 
 - Names, lines, level layout: `js/data.js`
+- 3D characters: `js/chars3d.js`. 3D scenery and camera: `js/world3d.js`
 - After changing a name or line: `.venv/bin/python tools/make-voices.py` (needs a Mac and Node)
 
 Voice setup, needed once (the `.venv` and `models` folders are not kept in Git):
