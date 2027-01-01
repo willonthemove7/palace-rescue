@@ -7,10 +7,6 @@ No installation, no account, no data collected, no outside links.
 
 Double-click `index.html`.
 
-## 3D trial
-
-Double-click `trial3d.html` for a one-room 3D test. It is separate from the game.
-
 ## Play on a tablet or phone (same Wi-Fi)
 
     python3 -m http.server 8000 --directory ~/Downloads/palace-rescue
@@ -35,6 +31,7 @@ Three hits win. Nobody gets hurt: pieces of armour pop off and Shimmer gives up.
 ## Changing things
 
 - Names, lines, level layout: `js/data.js`
+- 3D characters: `js/chars3d.js`. 3D scenery and camera: `js/world3d.js`
 - After changing a name or line: `.venv/bin/python tools/make-voices.py` (needs a Mac and Node)
 
 Voice setup, needed once (the `.venv` and `models` folders are not kept in Git):

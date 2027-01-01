@@ -6,6 +6,15 @@
   const buffers = {};
   let queue = [], current = null, caption = null, captionUntil = 0, clock = 0;
   let musicTimer = null, nextNote = 0, step = 0;
+  let sfxOut = null;                       // where the next effect is sent (left/right)
+
+  function panned(pan, dest) {
+    if (!ctx.createStereoPanner || !pan) return dest;
+    const p = ctx.createStereoPanner();
+    p.pan.value = pan;
+    p.connect(dest);
+    return p;
+  }
 
   function init() {
     if (ctx) { ctx.resume(); return; }
@@ -45,7 +54,7 @@
     g.gain.setValueAtTime(0.0001, t);
     g.gain.exponentialRampToValueAtTime(gain, t + 0.02);
     g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-    o.connect(g).connect(bus[dest]);
+    o.connect(g).connect(dest === 'sfx' && sfxOut ? sfxOut : bus[dest]);
     o.start(t);
     o.stop(t + dur + 0.05);
   }
@@ -73,7 +82,7 @@
     g.gain.setValueAtTime(0.0001, t);
     g.gain.exponentialRampToValueAtTime(gain, t + Math.min(0.08, dur / 3));
     g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-    s.connect(f).connect(g).connect(bus.sfx);
+    s.connect(f).connect(g).connect(sfxOut || bus.sfx);
     s.start(t);
     s.stop(t + dur + 0.05);
   }
@@ -152,7 +161,7 @@
       if (ctx && buffers[id]) {
         current = ctx.createBufferSource();
         current.buffer = buffers[id];
-        current.connect(bus.voice);
+        current.connect(panned(window.AUDIO.locate(speaker), bus.voice));
         current.start();
         dur = buffers[id].duration + 0.35;
       }
@@ -164,7 +173,13 @@
 
   window.AUDIO = {
     init, say, stopVoice, update,
-    play: name => SFX[name] && SFX[name](),
+    play(name, pan) {
+      if (!ctx || !SFX[name]) return;
+      sfxOut = panned(pan, bus.sfx);
+      SFX[name]();
+      sfxOut = null;
+    },
+    locate: () => 0,
     get caption() { return caption; },
     get busy() { return !!caption || queue.length > 0; },
     volume(name, v) {
