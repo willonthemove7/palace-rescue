@@ -7,6 +7,10 @@ No installation, no account, no data collected, no outside links.
 
 Double-click `index.html`.
 
+## 3D trial
+
+Double-click `trial3d.html` for a one-room 3D test. It is separate from the game.
+
 ## Play on a tablet or phone (same Wi-Fi)
 
     python3 -m http.server 8000 --directory ~/Downloads/palace-rescue
