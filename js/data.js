@@ -1,20 +1,20 @@
 /* Story data: names, dialogue and level layout. Change names here, then run
-   `node tools/make-voices.js` so the spoken lines match. */
+   `tools/make-voices.py` so the spoken lines match. */
 (function (root) {
   const NAMES = {
     bonic: 'Bonic', lulu: 'Lulu', shado: 'Shado', shimmer: 'Shimmer',
     edwin: 'Edwin', striker: 'Striker', clanker: 'Clanker'
   };
 
-  // voice and rate are used only by tools/make-voices.js (macOS `say`).
+  // voice, speed and pitch are used only by tools/make-voices.py (Kokoro voices).
   const SPEAKERS = {
-    bonic:   { colour: '#12b5a5', voice: 'Junior', rate: 180 },
-    lulu:    { colour: '#e8734a', voice: 'Samantha', rate: 165 },
-    shado:   { colour: '#6a5cff', voice: 'Reed (English (UK))', rate: 150 },
-    shimmer: { colour: '#9a5bd0', voice: 'Daniel', rate: 160 },
-    edwin:   { colour: '#8a9a20', voice: 'Eddy (English (UK))', rate: 170 },
-    striker: { colour: '#b8652c', voice: 'Ralph', rate: 150 },
-    clanker: { colour: '#5d7486', voice: 'Fred', rate: 180 }
+    bonic:   { colour: '#12b5a5', voice: 'am_puck', speed: 1.1, pitch: 1.16 },
+    lulu:    { colour: '#e8734a', voice: 'af_heart', speed: 1.0, pitch: 1.08 },
+    shado:   { colour: '#6a5cff', voice: 'bm_george', speed: 0.92, pitch: 0.94 },
+    shimmer: { colour: '#9a5bd0', voice: 'bm_fable', speed: 0.95 },
+    edwin:   { colour: '#8a9a20', voice: 'bm_lewis', speed: 1.05, pitch: 1.08 },
+    striker: { colour: '#b8652c', voice: 'am_onyx', speed: 0.9, pitch: 0.88 },
+    clanker: { colour: '#5d7486', voice: 'am_echo', speed: 1.05, pitch: 1.2 }
   };
 
   const LINES = {

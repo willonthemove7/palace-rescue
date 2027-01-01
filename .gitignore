@@ -14,3 +14,4 @@ exports/
 data-exports/
 .DS_Store
 .claude/
+models/

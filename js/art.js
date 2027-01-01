@@ -1,163 +1,285 @@
-/* Original character and scenery drawings. Every character is drawn with its
-   feet at (0, 0), facing right. */
+/* Original character drawings in an outlined, cel-shaded cartoon style.
+   Every character is drawn with its feet at (0, 0), facing right. */
 (function () {
   let c;
   const TAU = Math.PI * 2;
+  const INK = '#241536';
 
-  function ell(x, y, rx, ry, fill, rot = 0) {
-    c.beginPath(); c.ellipse(x, y, rx, ry, rot, 0, TAU); c.fillStyle = fill; c.fill();
+  // Fill a path, shade it with a second path clipped inside it, then outline it.
+  function shape(path, fill, { shade, light, ink = INK, w = 3 } = {}) {
+    c.beginPath(); path(); c.fillStyle = fill; c.fill();
+    if (shade || light) {
+      c.save(); c.clip();
+      if (shade) { c.beginPath(); shade[0](); c.fillStyle = shade[1]; c.fill(); }
+      if (light) { c.beginPath(); light[0](); c.fillStyle = light[1] || 'rgba(255,255,255,.35)'; c.fill(); }
+      c.restore();
+      c.beginPath(); path();
+    }
+    if (ink) { c.strokeStyle = ink; c.lineWidth = w; c.lineJoin = 'round'; c.stroke(); }
   }
-  function box(x, y, w, h, r, fill) {
-    c.beginPath(); c.roundRect(x, y, w, h, r); c.fillStyle = fill; c.fill();
-  }
-  function poly(pts, fill) {
-    c.beginPath(); pts.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y));
-    c.closePath(); c.fillStyle = fill; c.fill();
-  }
-  function line(pts, colour, width) {
-    c.beginPath(); pts.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y));
-    c.strokeStyle = colour; c.lineWidth = width; c.lineCap = 'round'; c.lineJoin = 'round'; c.stroke();
-  }
-  function eyes(x, y, gap, r = 4) {
-    for (const dx of [0, gap]) {
-      ell(x + dx, y, r, r * 1.15, '#fff');
-      ell(x + dx + 1.2, y + 0.5, r * 0.55, r * 0.65, '#20213a');
+  const oval = (x, y, rx, ry, rot = 0) => () => c.ellipse(x, y, rx, ry, rot, 0, TAU);
+  const rect = (x, y, w, h, r) => () => c.roundRect(x, y, w, h, r);
+  const path = (start, ...segs) => () => {
+    c.moveTo(...start);
+    for (const s of segs) {
+      if (s.length === 2) c.lineTo(...s);
+      else if (s.length === 4) c.quadraticCurveTo(...s);
+      else c.bezierCurveTo(...s);
+    }
+    c.closePath();
+  };
+  const ball = (x, y, rx, ry, fill, dark, rot = 0) => shape(oval(x, y, rx, ry, rot), fill, {
+    shade: dark && [oval(x - rx * 0.45, y + ry * 0.35, rx, ry, rot), dark],
+    light: [oval(x + rx * 0.35, y - ry * 0.45, rx * 0.35, ry * 0.25, rot)]
+  });
+
+  // A thick outlined arm or leg that bends through an elbow or knee.
+  function limb(x0, y0, mx, my, x1, y1, colour, width) {
+    c.lineCap = 'round';
+    for (const [col, w] of [[INK, width + 5], [colour, width]]) {
+      c.beginPath(); c.moveTo(x0, y0); c.quadraticCurveTo(mx, my, x1, y1);
+      c.strokeStyle = col; c.lineWidth = w; c.stroke();
     }
   }
-  function smile(x, y, r, colour = '#7a2f2a') {
-    c.beginPath(); c.arc(x, y, r, 0.15 * Math.PI, 0.85 * Math.PI);
-    c.strokeStyle = colour; c.lineWidth = 2.5; c.stroke();
+
+  function stroke(points, colour, width) {
+    c.beginPath(); c.moveTo(points[0], points[1]);
+    if (points.length === 6) c.quadraticCurveTo(points[2], points[3], points[4], points[5]);
+    else c.lineTo(points[2], points[3]);
+    c.strokeStyle = colour; c.lineWidth = width; c.lineCap = 'round'; c.stroke();
   }
-  function legs(step, colour, boot, spread = 9, height = 24) {
-    const s = Math.sin(step) * 8;
-    line([[-spread / 2, -height], [-spread / 2 + s, -5]], colour, 8);
-    line([[spread / 2, -height], [spread / 2 - s, -5]], colour, 8);
-    ell(-spread / 2 + s + 3, -4, 9, 5, boot);
-    ell(spread / 2 - s + 3, -4, 9, 5, boot);
+
+  // Big glossy eyes that blink. lid: 0 = wide open, above 0 = determined or sly.
+  function eyes(t, x, y, gap, rx, ry, iris, { lid = 0, skin, brow } = {}) {
+    const blink = (t + x * 0.13) % 3.6 < 0.13;
+    [0, gap].forEach((dx, i) => {
+      const ex = x + dx;
+      if (blink) { stroke([ex - rx, y, ex, y + 4, ex + rx, y], INK, 3); return; }
+      shape(oval(ex, y, rx, ry), '#fff', { w: 2.5 });
+      c.save(); c.beginPath(); c.ellipse(ex, y, rx, ry, 0, 0, TAU); c.clip();
+      shape(oval(ex + rx * 0.22, y + ry * 0.12, rx * 0.68, ry * 0.72), iris, { ink: null });
+      shape(oval(ex + rx * 0.3, y + ry * 0.15, rx * 0.38, ry * 0.45), INK, { ink: null });
+      shape(oval(ex + rx * 0.05, y - ry * 0.22, rx * 0.25, ry * 0.22), '#fff', { ink: null });
+      if (lid) {
+        const inner = i ? 1 : -1;   // tilt the lids towards the nose
+        shape(path([ex - rx - 2, y - ry - 2], [ex + rx + 2, y - ry - 2],
+          [ex + rx + 2, y - ry + lid * ry * (inner < 0 ? 2.2 : 1)],
+          [ex - rx - 2, y - ry + lid * ry * (inner < 0 ? 1 : 2.2)]), skin, { w: 2.5 });
+      }
+      c.restore();
+      if (brow) {
+        const d = i ? -1 : 1;
+        stroke([ex - rx, y - ry - 6 - (d < 0 ? -brow : 0), ex, y - ry - 9, ex + rx, y - ry - 6 - (d > 0 ? -brow : 0)], INK, 3.5);
+      }
+    });
+  }
+
+  function grin(x, y, w, open = 5) {
+    shape(path([x - w, y], [x, y + 3, x + w, y - 1], [x + w * 0.6, y + open * 1.8, x - w * 0.7, y + open, x - w, y]),
+      '#7a1f3d', { shade: [oval(x, y + open + 2, w * 0.6, open * 0.6), '#ff7a8a'], w: 2.5 });
+  }
+
+  // Leg swing: phase runs while walking; `air` tucks the legs up.
+  function legs(step, air, hip, spread, colour, dark, shoe, width = 10) {
+    for (const [side, col, phase] of [[-1, dark, 0], [1, colour, Math.PI]]) {
+      const x0 = side * spread, s = Math.sin(step + phase);
+      const fx = air ? x0 + side * 12 : x0 + s * 15;
+      const fy = air ? (side < 0 ? -16 : -8) : -7 - Math.max(0, Math.cos(step + phase)) * (step ? 9 : 0);
+      limb(x0, -hip, (x0 + fx) / 2 + 7, (fy - hip) / 2, fx, fy, col, width);
+      shape(path([fx - 9, fy - 5], [fx + 4, fy - 10, fx + 15, fy - 2], [fx + 18, fy + 7, fx + 6, fy + 7], [fx - 9, fy + 7]),
+        shoe, { light: [oval(fx + 7, fy - 3, 6, 3)] });
+      stroke([fx - 8, fy + 5, fx + 14, fy + 5], '#fff', 3);
+    }
+  }
+
+  function arm(x, y, swing, colour, hand, up, width = 9) {
+    const hx = up ? x * 2.1 : x * 1.3 + swing * 15;
+    const hy = up ? y - 24 : y + 24 - Math.abs(swing) * 6;
+    limb(x, y, x * 1.6 + swing * 4, up ? y - 2 : y + 17, hx, hy, colour, width);
+    ball(hx, hy, width * 0.75, width * 0.75, hand);
   }
 
   const CHARS = {
-    lulu(t, step) {
-      legs(step, '#3f6f8f', '#7a4a2a');
-      box(-16, -56, 32, 36, 12, '#f4c531');
-      line([[-13, -52], [13, -28]], '#a83c5c', 4);
-      box(5, -36, 20, 18, 6, '#ff5d8f');
-      ell(15, -28, 3, 3, '#fff3a8');
-      ell(-12, -82, 12, 13, '#3a2418');
-      ell(2, -74, 19, 19, '#3a2418');
-      ell(5, -70, 15, 16, '#c69a64');
-      ell(1, -86, 15, 8, '#3a2418');
-      box(-14, -87, 28, 5, 2, '#ff5d8f');
-      eyes(5, -72, 11);
-      smile(10, -65, 5);
+    lulu({ t, step, air, cheer }) {
+      const swing = Math.sin(step), skin = '#cf9b63', hair = '#3b2016';
+      legs(step, air, 30, 7, '#3d7fb5', '#2f6391', '#e8475f');
+      arm(-13, -55, -swing, '#e0a820', skin, air || cheer);
+      ball(-28, -96 + swing, 15, 17, hair, '#24130d');
+      ball(-7, -112, 13, 12, hair, '#24130d');
+      shape(path([-15, -62], [0, -70, 15, -62], [21, -30], [0, -24, -20, -30]), '#ffd23f',
+        { shade: [oval(-16, -34, 17, 34), '#e8a81e'] });
+      stroke([0, -62, 1, -29], '#fff6c2', 3);
+      stroke([-12, -63, 16, -34], '#8f2f52', 5);
+      shape(rect(9, -44, 22, 20, 7), '#ff5d8f', { shade: [rect(9, -30, 22, 8, 0), '#d93a70'] });
+      ART.star(20, -34, 6, '#fff3a8');
+      ball(1, -88, 27, 26, hair, '#24130d');
+      ball(6, -84, 21, 21, skin, '#b07c48');
+      shape(path([-18, -92], [-14, -116, 14, -116, 30, -98], [16, -102, 8, -97], [2, -106, -6, -94, -18, -86]), hair, { w: 2.5 });
+      shape(rect(-17, -110, 36, 7, 3), '#ff5d8f', { w: 2 });
+      eyes(t, 3, -87, 16, 7, 9, '#7a4a1e', { brow: 2 });
+      shape(oval(-4, -75, 5, 3), 'rgba(255,90,110,.45)', { ink: null });
+      grin(14, -74, 8);
+      arm(13, -55, swing, '#ffd23f', skin, air || cheer);
     },
-    shado(t, step) {
-      legs(step, '#2b2d3d', '#191a26', 10, 30);
-      poly([[-6, -70], [-30 - Math.sin(t * 5) * 3, -14], [-4, -24]], '#23243a');
-      box(-14, -68, 28, 44, 10, '#353750');
-      line([[0, -64], [0, -30]], '#2ee6d6', 3);
-      line([[-14, -38], [14, -38]], '#ff4fd8', 3);
-      poly([[-20, -74], [-6, -108], [17, -90], [17, -70], [-8, -62]], '#2b2d45');
-      ell(5, -80, 12, 13, '#8d6a58');
-      box(-5, -87, 24, 9, 4, '#191a26');
-      ell(5, -82, 3, 2.5, '#2ee6d6'); ell(14, -82, 3, 2.5, '#2ee6d6');
-      smile(9, -76, 4, '#3a2418');
-    },
-    bonic(t, step) {
-      // A teal otter-like runner: round ears, paddle tail, lightning scarf.
-      ell(-22, -20, 20, 8, '#0b8f86', -0.5);
-      legs(step, '#12b5a5', '#ffd23f', 12, 18);
-      ell(0, -36, 18, 22, '#12b5a5');
-      ell(5, -32, 10, 14, '#d8fff4');
-      ell(-10, -84, 7, 13, '#12b5a5', -0.5);
-      ell(14, -86, 7, 13, '#12b5a5', 0.4);
-      ell(2, -68, 22, 19, '#12b5a5');
-      ell(9, -62, 13, 10, '#d8fff4');
-      eyes(2, -73, 13, 5);
-      ell(14, -64, 4, 3, '#20213a');
-      smile(11, -61, 5);
-      box(-18, -54, 36, 8, 4, '#ffd23f');
-      const w = Math.sin(t * 6) * 3;
-      poly([[-14, -52], [-42, -58 + w], [-32, -49 + w], [-48, -42 + w], [-14, -46]], '#ffd23f');
-    },
-    shimmer(t, step) {
-      poly([[-8, -76], [-40 - Math.sin(t * 3) * 4, -4], [2, -10]], '#7b3fb5');
-      legs(step, '#b9b4d6', '#6f679c', 14, 26);
-      box(-22, -72, 44, 48, 16, '#d9d6f2');
-      poly([[0, -66], [10, -50], [0, -34], [-10, -50]], '#ff9be0');
-      ell(-23, -66, 12, 10, '#f3f1ff'); ell(23, -66, 12, 10, '#f3f1ff');
-      ell(2, -92, 21, 21, '#c8c3ea');
-      box(-7, -97, 28, 17, 8, '#f0c9a8');
-      eyes(2, -90, 12, 3.5);
-      line([[-3, -97], [6, -94]], '#4a2a66', 2.5); line([[19, -97], [11, -94]], '#4a2a66', 2.5);
-      smile(10, -86, 4);
-      line([[2, -112], [2, -124]], '#c8c3ea', 4);
-      star(2, -131, 10, '#fff27a', t);
-      ell(-8, -101, 4, 7, 'rgba(255,255,255,.7)', 0.6);
-    },
-    edwin(t, step) {
-      legs(step, '#5b3a6e', '#3b2748', 8, 34);
-      poly([[-12, -76], [12, -76], [18, -30], [-18, -30]], '#9aac2a');
-      line([[0, -72], [0, -34]], '#f4e27a', 3);
-      ell(3, -90, 13, 16, '#eab98f');
-      poly([[-14, -100], [16, -102], [4, -118], [-10, -112]], '#c2452d');
-      line([[-8, -110], [-26, -126]], '#ffd23f', 5);
-      eyes(2, -93, 10, 3.5);
-      line([[9, -83], [-1, -80], [-4, -86]], '#4a2a18', 3);
-      line([[9, -83], [19, -80], [22, -86]], '#4a2a18', 3);
-    },
-    striker(t, step) {
-      legs(step, '#8a4a22', '#5d3116', 30, 34);
-      box(-42, -116, 84, 86, 22, '#c87636');
-      box(-26, -98, 52, 46, 12, '#e29a55');
-      ell(0, -75, 11, 11, '#ffe27a');
-      ell(-48, -104, 22, 19, '#a95f2b'); ell(48, -104, 22, 19, '#a95f2b');
-      line([[-52, -96], [-58, -54]], '#a95f2b', 16); line([[52, -96], [58, -54]], '#a95f2b', 16);
-      ell(-59, -48, 12, 12, '#e29a55'); ell(59, -48, 12, 12, '#e29a55');
-      box(-27, -158, 54, 46, 20, '#a95f2b');
-      box(-19, -143, 38, 22, 8, '#f3d3b0');
-      eyes(-9, -134, 18, 4.5);
-      line([[-16, -143], [-3, -140]], '#5d3116', 4); line([[16, -143], [3, -140]], '#5d3116', 4);
-      line([[-7, -126], [7, -126]], '#7a2f2a', 3);
-      box(-5, -170, 10, 16, 4, '#ffd23f');
-    },
-    clanker(t, step, kind = 0) {
-      legs(step, '#6b7f8f', '#43535f', 14, 16);
-      const body = ['#8fb3c9', '#b7a1c9'][kind % 2];
-      box(-18, -46, 36, 32, 8, body);
-      ell(-7, -30, 3, 3, '#ffd23f'); ell(6, -30, 3, 3, '#ff6b5e');
-      line([[-18, -38], [-28, -26 + Math.sin(step) * 4]], '#6b7f8f', 6);
-      line([[18, -38], [28, -26 - Math.sin(step) * 4]], '#6b7f8f', 6);
-      box(-15, -68, 30, 22, 7, '#dfe7ec');
-      eyes(-4, -58, 11, 4);
-      smile(2, -54, 5, '#43535f');
-      if (kind % 2 === 0) {            // upside-down bucket helmet
-        poly([[-19, -65], [19, -65], [12, -86], [-12, -86]], '#e0703c');
-        line([[-17, -67], [0, -52], [17, -67]], '#a8481f', 2);
-      } else {                         // funnel helmet
-        poly([[-20, -66], [20, -66], [4, -84], [4, -96], [-4, -96], [-4, -84]], '#68b36b');
+
+    shado({ t, step, air, cheer }) {
+      const swing = Math.sin(step), flap = Math.sin(t * 5) * 5 + (step ? 14 : 0);
+      const skin = '#8f604a', coat = '#353a5c';
+      shape(path([-6, -82], [-30, -72, -50 - flap, -46, -44 - flap, -8], [-30 - flap, -20], [-26, -6], [-14, -24], [4, -40]),
+        '#1d1f38', { shade: [oval(-34 - flap, -18, 20, 40), '#121327'] });
+      stroke([-9, -76, -34 - flap, -46, -41 - flap, -13], '#ff4fd8', 3);
+      legs(step, air, 36, 7, '#3a3f63', '#23263f', '#20d6c8', 10);
+      arm(-13, -68, -swing, '#23263f', '#20d6c8', air || cheer);
+      shape(path([-16, -78], [0, -84, 16, -76], [15, -34], [0, -28, -15, -34]), coat,
+        { shade: [oval(-15, -50, 14, 40), '#23263f'] });
+      stroke([1, -74, 2, -34], '#2ee6d6', 4);
+      stroke([-14, -45, 14, -45], '#ff4fd8', 4);
+      shape(path([-24, -88], [-26, -128, 0, -124, -14, -146], [14, -134, 30, -116, 28, -96], [26, -78, 8, -74], [-14, -76, -24, -88]),
+        '#2b2f52', { shade: [oval(-22, -96, 18, 36), '#1a1c34'] });
+      ball(8, -95, 17, 18, skin, '#6c4433');
+      shape(path([-9, -104], [8, -112, 27, -103], [27, -90], [12, -86, -8, -92]), INK, { w: 2 });
+      for (const ex of [6, 19]) {
+        shape(oval(ex, -98, 4.5, (t % 4 < 0.12) ? 0.8 : 3.5, -0.12), '#7dfff1', { ink: null });
       }
+      stroke([9, -83, 15, -80, 22, -85], INK, 3);
+      arm(13, -68, swing, coat, '#20d6c8', air || cheer);
+    },
+
+    bonic({ t, step, air, cheer }) {
+      // A teal otter-like sprinter: round ears, paddle tail, flying goggles, lightning scarf.
+      const swing = Math.sin(step), teal = '#17c3b0', dark = '#0e948a', cream = '#e2fff6';
+      shape(path([-10, -28], [-34, -20, -54, -32, -52, -54], [-40, -50, -30, -36, -8, -44]), dark,
+        { light: [oval(-44, -46, 6, 10)] });
+      legs(step, air, 24, 8, teal, dark, '#ffd23f', 11);
+      arm(-13, -50, -swing, dark, cream, air || cheer);
+      shape(path([-14, -58], [-30, -30, -14, -14, 2, -16], [20, -16, 26, -34, 14, -58]), teal,
+        { shade: [oval(-18, -28, 14, 30), dark] });
+      shape(oval(5, -34, 10, 16), cream, { ink: null });
+      for (const [x, y, r] of [[-17, -110, -0.55], [22, -113, 0.45]]) {
+        ball(x, y, 10, 17, teal, dark, r);
+        shape(oval(x, y + 2, 5, 10, r), '#ffb3c6', { ink: null });
+      }
+      ball(3, -87, 29, 26, teal, dark);
+      shape(path([-8, -82], [4, -70, 15, -84], [28, -74, 38, -78], [34, -58, 10, -60], [-8, -62, -8, -82]), cream, { w: 2.5 });
+      stroke([-24, -104, 2, -119, 30, -103], '#6a3d2a', 6);
+      for (const x of [-2, 17]) ball(x, -110, 8, 7, '#ffd23f', '#e09a10');
+      eyes(t, 2, -90, 18, 8, 10, '#2f7de0', { brow: -2 });
+      ball(21, -76, 5, 4, INK);
+      grin(15, -70, 9, 4);
+      const w = Math.sin(t * 7) * 5;
+      shape(path([-16, -60], [-36, -66 + w], [-30, -56 + w], [-58, -60 - w], [-40, -46 + w], [-46, -36 - w], [-14, -50]), '#ffd23f', { w: 2.5 });
+      shape(rect(-19, -63, 38, 12, 6), '#ffd23f', { shade: [rect(-19, -55, 38, 5, 0), '#f0a818'] });
+      arm(13, -50, swing, teal, cream, air || cheer);
+    },
+
+    shimmer({ t, step }) {
+      const flap = Math.sin(t * 3) * 6, armour = '#dcd8fb', dark = '#a59edb';
+      shape(path([-10, -80], [-40, -60, -50 - flap, -30, -52 - flap, -2], [-30, -14], [-12, -2], [10, -20]),
+        '#8238c4', { shade: [oval(-40, -20, 18, 44), '#5b1f96'] });
+      legs(step, false, 28, 10, '#b9b4e6', '#928cc8', '#7a5bd0', 12);
+      arm(-22, -66, -0.3, dark, '#7a5bd0', false, 11);
+      shape(path([-26, -72], [0, -86, 26, -72], [19, -28], [0, -20, -19, -28]), armour,
+        { shade: [oval(-24, -38, 22, 40), dark], light: [oval(12, -64, 9, 16)] });
+      shape(path([0, -68], [13, -52], [0, -34], [-13, -52]), '#ff7ad6', { light: [oval(4, -58, 4, 7)] });
+      for (const x of [-27, 27]) ball(x, -70, 15, 13, armour, dark);
+      ball(3, -100, 25, 25, '#c3bdf0', '#918ac9');
+      shape(rect(-9, -108, 34, 24, 11), '#f4cba6', { w: 2.5 });
+      eyes(t, 1, -99, 16, 5.5, 6, '#8a2bd0', { lid: 0.55, skin: '#c3bdf0', brow: 0 });
+      stroke([4, -89, 14, -86, 22, -93], INK, 3);
+      stroke([2, -124, 0, -133, 4, -138], '#c3bdf0', 5);
+      ART.star(5, -147, 14, '#fff27a', t);
+      arm(22, -66, 0.3, armour, '#7a5bd0', false, 11);
+    },
+
+    edwin({ t, step }) {
+      const skin = '#f0bd90', coat = '#a8bd2e';
+      legs(step, false, 38, 6, '#6d4586', '#523267', '#3b2748', 8);
+      arm(-11, -72, -0.2, '#86981f', skin, false, 7);
+      shape(path([-13, -80], [0, -86, 13, -80], [21, -32], [0, -26, -21, -32]), coat,
+        { shade: [oval(-19, -46, 14, 40), '#7f901c'] });
+      stroke([1, -78, 2, -33], '#ffe97a', 4);
+      for (const y of [-68, -55, -42]) shape(oval(7, y, 2.5, 2.5), '#ffd23f', { w: 1.5 });
+      ball(5, -101, 17, 21, skin, '#d29a70');
+      shape(path([-16, -112], [-18, -130, 6, -136, 24, -116], [6, -122, -16, -112]), '#d6492f',
+        { shade: [oval(-12, -116, 12, 10), '#a32f1c'] });
+      stroke([-8, -124, -28, -132, -34, -152], '#ffd23f', 6);
+      eyes(t, 2, -104, 13, 5, 6.5, '#3d7a3d', { lid: 0.4, skin, brow: 3 });
+      ball(21, -96, 6, 5, skin, '#d29a70');
+      for (const d of [-1, 1]) stroke([15, -91, 15 + d * 14, -86, 15 + d * 17, -97], '#4a2a18', 4);
+      stroke([9, -85, 16, -81, 22, -85], INK, 2.5);
+      arm(11, -72, 0.9, coat, skin, false, 7);
+    },
+
+    striker({ t }) {
+      const copper = '#dd8238', dark = '#a8561f', pale = '#f0a85a', breathe = Math.sin(t * 2) * 1.5;
+      legs(0, false, 40, 20, dark, '#85431a', '#6b3614', 20);
+      shape(path([-46, -118], [0, -132, 46, -118], [34, -34], [0, -24, -34, -34]), copper,
+        { shade: [oval(-46, -56, 40, 70), dark], light: [oval(26, -104, 14, 20)] });
+      shape(rect(-28, -104 + breathe, 56, 50, 14), pale, { shade: [rect(-28, -68, 56, 20, 0), copper] });
+      ball(0, -80 + breathe, 13, 13, '#ffe27a', '#f5b820');
+      for (const [x, y] of [[-34, -110], [34, -110], [-26, -40], [26, -40]]) shape(oval(x, y, 3.5, 3.5), '#ffd9a0', { w: 2 });
+      for (const d of [-1, 1]) {
+        limb(d * 46, -104, d * 74, -86, d * 66, -52, dark, 18);
+        ball(d * 52, -112 + breathe, 25, 22, copper, dark);
+        ball(d * 66, -46, 16, 15, pale, copper);
+      }
+      shape(rect(-31, -172, 62, 54, 22), copper, { shade: [oval(-28, -130, 26, 44), dark], light: [oval(16, -160, 10, 8)] });
+      shape(rect(-22, -153, 46, 28, 10), '#f8dcb8', { w: 2.5 });
+      eyes(t, -8, -142, 19, 6, 7, '#b45a10', { lid: 0.4, skin: copper, brow: 0 });
+      stroke([-7, -129, 3, -134, 13, -129], INK, 3.5);
+      shape(path([-7, -172], [-10, -194, 6, -196, 16, -188], [6, -184, 7, -172]), '#ffd23f', { w: 2.5 });
+    },
+
+    clanker({ t, step, kind }) {
+      const body = ['#8cc4e0', '#c4a8e0'][kind % 2], dark = ['#5b93b3', '#9273b5'][kind % 2];
+      legs(step, false, 20, 10, '#7d93a5', '#5f7385', '#43535f', 8);
+      arm(-18, -40, Math.sin(step), '#6b7f8f', '#dfe7ec', false, 7);
+      shape(rect(-21, -52, 42, 36, 11), body, { shade: [oval(-22, -24, 20, 34), dark], light: [oval(11, -44, 7, 7)] });
+      for (const [x, col] of [[-6, '#ffd23f'], [8, '#ff6b5e']]) ball(x, -30, 4.5, 4.5, col);
+      shape(rect(-19, -80, 40, 30, 10), '#e8f0f5', { shade: [oval(-18, -56, 14, 24), '#b8c8d4'] });
+      eyes(t, -3, -66, 15, 6, 7, '#3a8a5a');
+      stroke([0, -56, 6, -52, 12, -56], INK, 2.5);
+      if (kind % 2 === 0) {            // upside-down bucket helmet
+        shape(path([-25, -76], [27, -76], [17, -103], [-15, -103]), '#f07c3c', { shade: [oval(-20, -86, 12, 24), '#c05520'] });
+        stroke([-23, -78, 1, -60, 25, -78], '#8a3c14', 2.5);
+      } else {                         // funnel helmet
+        shape(path([-27, -76], [29, -76], [8, -98], [7, -114], [-5, -114], [-6, -98]), '#6cc474', { shade: [oval(-20, -82, 14, 22), '#45984f'] });
+      }
+      arm(18, -40, -Math.sin(step), '#6b7f8f', '#dfe7ec', false, 7);
     }
   };
+
+  // How high each face sits, for the caption portraits.
+  const HEAD = { lulu: 88, shado: 97, bonic: 88, shimmer: 100, edwin: 103, striker: 145, clanker: 70 };
 
   function star(x, y, r, fill, t = 0) {
     const pts = [];
     for (let i = 0; i < 10; i++) {
       const a = -Math.PI / 2 + (i * Math.PI) / 5 + Math.sin(t * 2) * 0.15;
-      const d = i % 2 ? r * 0.48 : r;
+      const d = i % 2 ? r * 0.52 : r;
       pts.push([x + Math.cos(a) * d, y + Math.sin(a) * d]);
     }
-    poly(pts, fill);
+    shape(path(...pts), fill, { w: r > 12 ? 2.5 : 1.5, ink: '#8a4b00' });
+    if (r > 12) shape(oval(x - r * 0.2, y - r * 0.28, r * 0.16, r * 0.26, 0.6), 'rgba(255,255,255,.75)', { ink: null });
   }
 
-  function draw(name, x, y, { t = 0, step = 0, face = 1, scale = 1, kind = 0, tilt = 0 } = {}) {
+  function draw(name, x, y, { t = 0, step = 0, face = 1, scale = 1, kind = 0, tilt = 0, air = false, cheer = false } = {}) {
+    const bob = air ? 0 : step ? Math.abs(Math.cos(step)) * -3 : Math.sin(t * 2.5 + x * 0.01) * 0.8;
     c.save();
-    c.translate(x, y);
-    c.rotate(tilt);
+    c.translate(x, y + bob * scale);
+    c.rotate(tilt + (step && !air && name !== 'striker' ? face * 0.06 : 0));
     c.scale(face * scale, scale);
-    CHARS[name](t, step, kind);
+    CHARS[name]({ t, step, kind, air, cheer });
     c.restore();
   }
 
-  window.ART = { use: ctx => { c = ctx; }, draw, star, ell, box, poly, line };
+  const ell = (x, y, rx, ry, fill, rot = 0) => { c.beginPath(); c.ellipse(x, y, rx, ry, rot, 0, TAU); c.fillStyle = fill; c.fill(); };
+  const box = (x, y, w, h, r, fill) => { c.beginPath(); c.roundRect(x, y, w, h, r); c.fillStyle = fill; c.fill(); };
+  const poly = (pts, fill) => { c.beginPath(); path(...pts)(); c.fillStyle = fill; c.fill(); };
+  const line = (pts, colour, width) => {
+    c.beginPath(); pts.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y));
+    c.strokeStyle = colour; c.lineWidth = width; c.lineCap = 'round'; c.stroke();
+  };
+
+  const ART = window.ART = { use: ctx => { c = ctx; }, draw, star, ell, box, poly, line, shape, oval, rect, path, HEAD, INK };
 })();
