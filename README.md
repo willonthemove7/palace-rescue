@@ -26,11 +26,20 @@ on the tablet. Turn it sideways. Stop the server with Ctrl+C.
 ## Changing things
 
 - Names, lines, level layout: `js/data.js`
-- After changing a name or line: `node tools/make-voices.js` (needs a Mac)
+- After changing a name or line: `.venv/bin/python tools/make-voices.py` (needs a Mac and Node)
+
+Voice setup, needed once (the `.venv` and `models` folders are not kept in Git):
+
+    brew install python@3.12
+    $(brew --prefix python@3.12)/bin/python3.12 -m venv .venv
+    .venv/bin/pip install kokoro-onnx==0.7.0 soundfile==0.14.0
+    mkdir -p models && cd models
+    curl -LO https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/kokoro-v1.0.onnx
+    curl -LO https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/voices-v1.0.bin
 
 ## Before sharing publicly
 
-- Replace the test voices (see `ASSETS.md`).
+- Check the asset register (`ASSETS.md`).
 - Check the character names. "Bonic" and "Shado" are close to well-known franchise names.
 
 ## Play-test notes (PRD section 12)
