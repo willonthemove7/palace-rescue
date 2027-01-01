@@ -1,10 +1,11 @@
 /* Game rules, rendering and controls. */
 (function () {
   const { LEVEL, SPEAKERS, NAMES } = window.DATA;
-  const A = window.AUDIO, ART = window.ART;
+  const A = window.AUDIO, ART = window.ART, SCENE = window.SCENE;
   const canvas = document.getElementById('game');
   const ctx = canvas.getContext('2d');
   ART.use(ctx);
+  SCENE.use(ctx);
   const W = 960, H = 540, FLOOR = LEVEL.floor;
   const SPEED = 230, GRAVITY = 1800, JUMP = 730;
   const $ = id => document.getElementById(id);
@@ -19,7 +20,7 @@
       p: { x: 200, y: FLOOR, vy: 0, face: 1, step: 0, ground: true, coyote: 0, safe: 200, hurt: 0 },
       trail: [],
       stars: LEVEL.stars.map(([x, h]) => ({ x, y: FLOOR - h, got: false })),
-      count: 0, door: 0, gate: 0, cellOpen: 0,
+      sparks: [], count: 0, door: 0, gate: 0, cellOpen: 0,
       clankers: LEVEL.clankers.map((k, i) => ({ ...k, x: k.max, dir: -1, kind: i })),
       striker: 'guard', cupboard: 0, usedCupboard: false, said: {}, confetti: []
     };
@@ -129,6 +130,7 @@
     if (jumpWanted > 0 && p.coyote > 0) {
       p.vy = -JUMP; p.ground = false; p.coyote = 0; jumpWanted = 0;
       A.play('jump');
+      burst(p.x, FLOOR - 4, 'rgba(255,255,255,.8)', 6, 90);
     }
     p.vy += GRAVITY * dt;
     const wasAbove = p.y <= FLOOR + 1;
@@ -165,11 +167,12 @@
     p.hurt -= dt;
     moveActor(dt);
     s.trail.push({ x: p.x, y: p.y, face: p.face, step: p.step });
-    if (s.trail.length > 22) s.trail.shift();
+    if (s.trail.length > 30) s.trail.shift();
 
     for (const st of s.stars) {
       if (st.got || Math.abs(st.x - p.x) > 34 || st.y < p.y - 105 || st.y > p.y + 10) continue;
       st.got = true;
+      burst(st.x, st.y - 22, '#fff27a', 14, 190);
       s.count++;
       A.play('star');
       if (s.count === 1) line('star1');
@@ -204,11 +207,20 @@
     if (atCell()) line('near');
   }
 
+  function burst(x, y, col, n, speed) {
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * Math.PI * 2;
+      s.sparks.push({ x, y, vx: Math.cos(a) * speed, vy: Math.sin(a) * speed * 0.7, life: 0.5, col });
+    }
+  }
+
   function update(dt) {
     if (!s || s.paused) return;
     s.t += dt;
     s.modeTime += dt;
     A.update(dt);
+    for (const k of s.sparks) { k.x += k.vx * dt; k.y += k.vy * dt; k.vy += 240 * dt; k.life -= dt; }
+    s.sparks = s.sparks.filter(k => k.life > 0);
     if (s.mode === 'intro' && s.modeTime > 2 && !A.busy) beginPlay();
     if (s.mode === 'play') updatePlay(dt);
     if (s.mode === 'team') {
@@ -237,76 +249,28 @@
 
   // ---------- drawing ----------
 
-  function background(cam) {
-    const inside = LEVEL.door - cam;   // screen x where the palace begins
-    const sky = ctx.createLinearGradient(0, 0, 0, FLOOR);
-    sky.addColorStop(0, '#7fd0ff'); sky.addColorStop(1, '#ffe9c4');
-    ctx.fillStyle = sky; ctx.fillRect(0, 0, W, H);
-    for (let i = 0; i < 4; i++) {
-      const x = i * 300 + 80 - cam * 0.2;
-      ART.ell(x, 90 + (i % 2) * 40, 60, 22, '#fff'); ART.ell(x + 40, 80 + (i % 2) * 40, 40, 26, '#fff');
-    }
-    for (let i = 0; i < 3; i++) {
-      const x = 430 + i * 190 - cam * 0.5;
-      ART.box(x, 150, 90, 300, 6, '#f7b8d2');
-      ART.poly([[x - 10, 150], [x + 45, 70], [x + 100, 150]], '#8f6fe0');
-    }
-    if (inside >= W) return;
-    const left = Math.max(0, inside);
-    ctx.fillStyle = s.p.x > LEVEL.gate + 200 || cam > LEVEL.gate - 300 ? '#6f7fb8' : '#f2c9a0';
-    ctx.fillRect(left, 0, W - left, H);
-    ctx.save();
-    ctx.beginPath(); ctx.rect(left, 0, W - left, FLOOR); ctx.clip();
-    for (let x = LEVEL.door + 150; x < LEVEL.width; x += 330) {
-      const sx = x - cam;
-      if (sx < -150 || sx > W + 150) continue;
-      ART.box(sx - 55, 110, 110, 190, 55, 'rgba(255,255,255,.35)');
-      ART.box(sx - 42, 124, 84, 164, 42, '#a8defa');
-      ART.line([[sx, 124], [sx, 288]], '#fff', 5);
-      ART.box(sx + 120, 40, 34, 400, 8, 'rgba(255,255,255,.45)');
-      ART.poly([[sx + 80, 0], [sx + 120, 0], [sx + 100, 90]], '#e0566f');
-      ART.star(sx + 100, 30, 10, '#ffd23f');
-    }
-    ctx.restore();
-  }
-
-  function floor(cam) {
-    const solid = [];
-    let from = 0;
-    for (const [a, b] of LEVEL.gaps) { solid.push([from, a]); from = b; }
-    solid.push([from, LEVEL.width]);
-    // split at the palace door so the ground changes from grass to carpet there
-    const [a0, b0] = solid.shift();
-    solid.unshift([a0, LEVEL.door], [LEVEL.door, b0]);
-    for (const [a, b] of LEVEL.gaps) ART.box(a - cam, FLOOR + 30, b - a, H, 0, '#3b2a52');
-    for (const [a, b] of solid) {
-      const x = a - cam, w = b - a;
-      if (x > W || x + w < 0) continue;
-      const outside = a < LEVEL.door;
-      ART.box(x, FLOOR, w, H - FLOOR, 0, outside ? '#b9804f' : '#8d5aa8');
-      ART.box(x, FLOOR, w, 16, 6, outside ? '#6fcf5a' : '#f0d36a');
-      for (let t = Math.ceil(a / 80) * 80; t < b; t += 80) {
-        if (t - cam > -10 && t - cam < W) ART.line([[t - cam, FLOOR + 30], [t - cam, H]], 'rgba(0,0,0,.15)', 3);
-      }
-    }
-    // stripes so a hole is easy to spot
-    for (const [a, b] of LEVEL.gaps) {
-      for (const x of [a - 14, b + 2]) ART.box(x - cam, FLOOR, 12, 16, 3, '#ff5d5d');
-    }
-  }
+  const wood = (x, y, w, h, r) => {
+    ART.shape(ART.rect(x, y, w, h, r), '#a85a2e', { shade: [ART.rect(x + w * 0.6, y, w, h, 0), '#86421f'], w: 4 });
+    for (let k = 1; k < 3; k++) ART.line([[x + (w * k) / 3, y + 8], [x + (w * k) / 3, y + h - 6]], 'rgba(60,25,10,.35)', 3);
+    for (const dy of [h * 0.28, h * 0.72]) ART.shape(ART.rect(x + 2, y + dy, w - 4, 10, 3), '#ffcf3f', { w: 2 });
+  };
 
   function palaceDoor(cam) {
     const x = LEVEL.door - cam;
     if (x < -200 || x > W + 200) return;
-    ART.box(x - 60, 150, 36, 290, 8, '#f7b8d2');
-    const w = 60 * (1 - s.door);
-    if (w > 1) {
-      ART.box(x - 24, 180, w, 260, 4, '#b5673a');
-      ART.box(x + 96 - w, 180, w, 260, 4, '#b5673a');
+    ART.shape(ART.rect(x - 30, 170, 132, 270, [66, 66, 0, 0]), '#3a1838', { w: 4 });
+    const w = 66 * (1 - s.door);
+    if (w > 2) {
+      wood(x - 30, 176, w, 264, [w, 0, 0, 0]);
+      wood(x + 102 - w, 176, w, 264, [0, w, 0, 0]);
     }
-    ART.box(x - 60, 140, 192, 44, 20, '#f7b8d2');
-    ART.box(x + 96, 150, 36, 290, 8, '#f7b8d2');
-    ART.star(x + 36, 162, 16, '#ffd23f');
+    for (const px of [x - 66, x + 100]) {
+      ART.shape(ART.rect(px, 150, 38, 290, 6), '#f7b8d2', { shade: [ART.rect(px + 24, 150, 20, 290, 0), '#d587b0'] });
+      ART.shape(ART.rect(px - 6, 426, 50, 16, 4), '#ffd23f');
+      ART.shape(ART.path([px - 8, 150], [px + 19, 92], [px + 46, 150]), '#8f6fe0', { shade: [ART.rect(px + 20, 80, 40, 80, 0), '#6a4cc0'] });
+    }
+    ART.shape(ART.rect(x - 46, 140, 164, 40, 18), '#ffd23f', { shade: [ART.rect(x - 46, 164, 164, 20, 0), '#e0a020'] });
+    ART.star(x + 36, 160, 22, '#fff27a', s.t);
   }
 
   function label(text, x, y, size = 26, fill = '#3b2a52') {
@@ -315,37 +279,55 @@
     ctx.fillStyle = fill; ctx.fillText(text, x, y);
   }
 
+  function title(text, x, y, size, fill) {
+    label(text, x, y, size, fill);                    // sets the font
+    ctx.lineJoin = 'round'; ctx.lineWidth = size / 5; ctx.strokeStyle = '#241536';
+    ctx.strokeText(text, x, y); ctx.fillText(text, x, y);
+  }
+
   function scenery(cam) {
     const t = s.t;
     // Edwin and the misleading door
     const cx = LEVEL.cupboard - cam;
-    ART.box(cx - 45, 300, 90, 140, 40, '#b5673a');
-    ART.ell(cx + 25, 375, 6, 6, '#ffd23f');
-    ART.box(cx - 55, 255, 110, 36, 8, '#fff8e0');
+    ART.shape(ART.rect(cx - 56, 296, 112, 144, [56, 56, 0, 0]), '#ffd23f');
+    wood(cx - 46, 306, 92, 134, [46, 46, 0, 0]);
+    ART.shape(ART.oval(cx + 27, 378, 7, 7), '#ffe27a', { w: 2 });
+    ART.shape(ART.rect(cx - 57, 250, 114, 40, 8), '#fff8e0', { ink: '#7a4a10', w: 4 });
     label('PRISON?', cx, 274, 20);
+    SCENE.shadow(LEVEL.edwin - cam);
     ART.draw('edwin', LEVEL.edwin - cam, FLOOR, { t, face: 1 });
 
     for (const j of LEVEL.jellies) {
       const w = Math.sin(t * 5) * 4;
-      ART.box(j - cam - 30 - w / 2, FLOOR - 40 + w, 60 + w, 40 - w, 18, '#ff7ac4');
-      ART.ell(j - cam - 10, FLOOR - 24, 5, 6, '#3b2a52'); ART.ell(j - cam + 12, FLOOR - 24, 5, 6, '#3b2a52');
+      const jx = j - cam;
+      SCENE.shadow(jx, 38);
+      ART.shape(ART.path([jx - 34 - w, FLOOR], [jx - 34 - w, FLOOR - 56 + w * 2, jx + 34 + w, FLOOR - 56 + w * 2, jx + 34 + w, FLOOR]),
+        '#ff6cbd', { shade: [ART.oval(jx - 24, FLOOR - 4, 30, 22), '#d93a95'], light: [ART.oval(jx + 13, FLOOR - 31, 11, 6)] });
+      for (const dx of [-10, 12]) { ART.ell(jx + dx, FLOOR - 20, 5, 7, '#241536'); ART.ell(jx + dx + 1, FLOOR - 23, 2, 2, '#fff'); }
     }
     for (const st of s.stars) {
       if (st.got) continue;
       const y = st.y - 22 + Math.sin(t * 3 + st.x) * 4;
-      ART.ell(st.x - cam, y, 24, 24, 'rgba(255,240,150,.45)');
-      ART.star(st.x - cam, y, 18, '#ffb800', t);
+      SCENE.glow(st.x - cam, y, 40, 'rgba(255,240,130,.85)');
+      ART.star(st.x - cam, y, 20, '#ffc61a', t);
     }
     for (const k of s.clankers) {
+      SCENE.shadow(k.x - cam);
       ART.draw('clanker', k.x - cam, FLOOR, { t, step: t * k.speed / 9, face: k.dir, kind: k.kind });
     }
 
     // Striker and the gate
     const gx = LEVEL.gate - cam;
     const lift = s.gate * 250;
-    for (let i = 0; i < 5; i++) ART.box(gx - 10 + i * 18, 170 - lift, 10, 270, 4, '#5a4a66');
-    ART.box(gx - 20, 200 - lift, 100, 14, 6, '#5a4a66');
-    ART.box(gx - 30, 130, 120, 44, 10, '#e0a95e');
+    for (let i = 0; i < 5; i++) {
+      const bx = gx - 10 + i * 20;
+      ART.shape(ART.rect(bx, 170 - lift, 11, 262, 4), '#8d86a8', { shade: [ART.rect(bx + 6, 170 - lift, 8, 262, 0), '#5d5678'], w: 2.5 });
+      ART.shape(ART.path([bx - 2, 428 - lift], [bx + 13, 428 - lift], [bx + 5.5, 443 - lift]), '#c9c4dd', { w: 2 });
+    }
+    for (const y of [210, 340]) ART.shape(ART.rect(gx - 18, y - lift, 108, 15, 6), '#a39cc0', { w: 2.5 });
+    ART.shape(ART.rect(gx - 38, 122, 148, 52, 12), '#e9b866', { shade: [ART.rect(gx - 38, 154, 148, 30, 0), '#c08838'], ink: '#6a4010', w: 4 });
+    ART.star(gx + 36, 146, 17, '#ffd23f');
+    SCENE.shadow(gx - 58, 62);
     if (s.striker === 'guard') {
       ART.draw('striker', gx - 55, FLOOR, { t, face: -1 });
     } else {
@@ -360,19 +342,24 @@
     // Prison cell
     const px = LEVEL.cell - cam;
     if (px < W + 250) {
-      ART.box(px - 70, 240, 170, 200, 14, '#3f3a66');
+      ART.shape(ART.rect(px - 78, 236, 186, 204, [40, 40, 0, 0]), '#8c86c0', { shade: [ART.rect(px + 60, 236, 60, 204, 0), '#6b65a0'], w: 4 });
+      ART.shape(ART.rect(px - 64, 252, 158, 188, [30, 30, 0, 0]), '#2a2450', { shade: [ART.oval(px + 15, 450, 100, 70), '#453d7a'], w: 3 });
       const happy = s.cellOpen > 0.9;
       const hop = happy ? Math.abs(Math.sin(t * 7)) * 30 : 0;
-      ART.draw('bonic', px + 15 - (happy ? 70 : 0), FLOOR - hop, { t, face: -1 });
+      ART.draw('bonic', px + 15 - (happy ? 70 : 0), FLOOR - hop, { t, face: -1, cheer: happy });
       const open = s.cellOpen * 80;
       for (let i = 0; i < 7; i++) {
         const bx = px - 62 + i * 25;
         const moved = i < 4 ? bx - open : bx + open;
-        if (s.cellOpen < 0.95) ART.box(moved, 250, 8, 190, 4, '#c9ced8');
+        if (s.cellOpen < 0.95) ART.shape(ART.rect(moved, 252, 10, 188, 5), '#dfe3ee', { shade: [ART.rect(moved + 5, 252, 8, 188, 0), '#9aa0b8'], w: 2.5 });
       }
-      ART.box(px - 80, 222, 190, 30, 8, '#8c86c0');
-      label('PRISON', px + 15, 238, 20, '#fff');
-      if (s.cellOpen === 0) ART.ell(px - 55, 350, 13, 13, '#ffd23f');
+      ART.shape(ART.rect(px - 60, 214, 150, 36, 10), '#5a4fa0', { ink: '#ffd23f', w: 4 });
+      label('PRISON', px + 15, 233, 22, '#fff');
+      if (s.cellOpen === 0) {
+        SCENE.glow(px - 55, 350, 34, 'rgba(255,230,120,.9)');
+        ART.shape(ART.rect(px - 69, 346, 28, 24, 6), '#ffd23f');
+        ART.shape(ART.oval(px - 55, 356, 4, 6), '#7a4a10', { ink: null });
+      }
       if (s.mode === 'rescue' || s.mode === 'won') {
         ART.draw('shimmer', px + 190, FLOOR + 14, { t, face: -1, scale: 0.85, tilt: -0.15 });
       }
@@ -397,12 +384,17 @@
     const won = s.mode === 'rescue' || s.mode === 'won';
     const hop = won && s.modeTime > 1.4 ? Math.abs(Math.sin(s.t * 6)) * 26 : 0;
     const f = s.trail[0];
-    const shadoX = f && Math.abs(f.x - p.x) > 45 ? f.x : p.x - p.face * 55;
+    const shadoX = f && Math.abs(f.x - p.x) > 70 ? f.x : p.x - p.face * 80;
     const inGap = LEVEL.gaps.some(([a, b]) => shadoX > a && shadoX < b);
-    const shadoY = f && Math.abs(f.x - p.x) > 45 ? f.y : inGap ? p.y - 30 : p.y;
-    ART.draw('shado', shadoX - cam, won ? FLOOR - hop * 0.7 : shadoY, { t: s.t, step: f ? f.step : 0, face: p.face });
+    const shadoY = f && Math.abs(f.x - p.x) > 70 ? f.y : inGap ? p.y - 30 : p.y;
+    const moving = keys.left !== keys.right;
+    if (!inGap) SCENE.shadow(shadoX - cam);
+    if (!LEVEL.gaps.some(([a, b]) => p.x > a && p.x < b)) SCENE.shadow(p.x - cam);
+    ART.draw('shado', shadoX - cam, won ? FLOOR - hop * 0.7 : shadoY,
+      { t: s.t, step: moving && f ? f.step : 0, face: p.face, air: !won && shadoY < FLOOR - 5, cheer: won });
     ctx.globalAlpha = p.hurt > 0 && Math.floor(s.t * 10) % 2 ? 0.6 : 1;
-    ART.draw('lulu', p.x - cam, won ? FLOOR - hop : p.y, { t: s.t, step: p.ground ? p.step : 1.5, face: p.face });
+    ART.draw('lulu', p.x - cam, won ? FLOOR - hop : p.y,
+      { t: s.t, step: moving && p.ground ? p.step : 0, face: p.face, air: !won && !p.ground, cheer: won });
     ctx.globalAlpha = 1;
   }
 
@@ -430,8 +422,8 @@
     ctx.save();
     ctx.beginPath(); ctx.arc(218, y + 40, 29, 0, Math.PI * 2); ctx.clip();
     ART.ell(218, y + 40, 32, 32, '#e8f4ff');
-    const head = { lulu: 70, shado: 82, bonic: 68, shimmer: 92, edwin: 94, striker: 135, clanker: 62 }[cap.speaker];
-    const k = cap.speaker === 'striker' ? 0.7 : 0.85;
+    const head = ART.HEAD[cap.speaker];
+    const k = cap.speaker === 'striker' ? 0.62 : 0.72;
     ART.draw(cap.speaker, 215, y + 40 + head * k, { t: s.t, scale: k });
     ctx.restore();
     label(NAMES[cap.speaker], 500, y + 17, 17, colour);
@@ -451,9 +443,10 @@
     ART.line([[320, 40], [320 + 290 * k, 40]], '#7be06a', 8);
     ART.ell(320 + 290 * k, 40, 11, 11, '#e8734a');
     ctx.save(); ctx.beginPath(); ctx.arc(635, 40, 18, 0, Math.PI * 2); ctx.clip();
-    ART.draw('bonic', 633, 83, { t: s.t, scale: 0.65 });
+    ART.draw('bonic', 634, 40 + ART.HEAD.bonic * 0.5, { t: s.t, scale: 0.5 });
     ctx.restore();
-    label('Find ' + NAMES.bonic + '!', 760, 40, 24, '#3b2a52');
+    ART.box(676, 20, 170, 40, 20, 'rgba(255,255,255,.92)');
+    label('Find ' + NAMES.bonic + '!', 761, 41, 23, '#3b2a52');
   }
 
   function cupboardScene() {
@@ -469,7 +462,7 @@
   }
 
   function intro() {
-    background(0); floor(0); palaceDoor(0);
+    SCENE.background(0, s.t, Infinity); SCENE.floor(0); palaceDoor(0);
     const t = s.modeTime, id = A.caption && A.caption.id;
     if (id === 'intro2') s.caught = true;
     const bx = Math.min(420, -40 + t * 320);
@@ -488,24 +481,23 @@
     ctx.clearRect(0, 0, W, H);
     if (!s || s.mode === 'title') {
       const t = s ? s.t : 0;
-      const g = ctx.createLinearGradient(0, 0, 0, H);
-      g.addColorStop(0, '#7fd0ff'); g.addColorStop(1, '#ffd9ec');
-      ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
-      ART.box(0, 460, W, 80, 0, '#6fcf5a');
-      label('The Great Palace Rescue', W / 2, 80, 58);
-      label('Help ' + NAMES.lulu + ' and ' + NAMES.shado + ' rescue ' + NAMES.bonic + '!', W / 2, 140, 28);
-      ART.draw('lulu', 160, 460, { t, scale: 1.7 });
-      ART.draw('shado', 290, 460, { t, scale: 1.7 });
-      ART.draw('bonic', 770, 460, { t, scale: 1.7, face: -1 });
+      SCENE.background(0, t, Infinity); SCENE.floor(0);
+      title('The Great Palace Rescue', W / 2, 78, 60, '#ffd23f');
+      title('Help ' + NAMES.lulu + ' and ' + NAMES.shado + ' rescue ' + NAMES.bonic + '!', W / 2, 140, 30, '#fff');
+      for (const [who, x, face] of [['lulu', 160, 1], ['shado', 300, 1], ['bonic', 790, -1]]) {
+        SCENE.shadow(x, 55);
+        ART.draw(who, x, FLOOR, { t, face, scale: 1.8 });
+      }
       return;
     }
     if (s.mode === 'intro') intro();
     else if (s.cupboard > 0) cupboardScene();
     else {
       const cam = Math.round(s.cam);
-      background(cam); floor(cam); palaceDoor(cam); scenery(cam); heroes(cam);
+      SCENE.background(cam, s.t, LEVEL.gate - 300); SCENE.floor(cam); palaceDoor(cam); scenery(cam); heroes(cam);
+      for (const k of s.sparks) ART.star(k.x - cam, k.y, 3 + k.life * 10, k.col);
       for (const f of s.confetti) ART.box(f.x, f.y, 9, 14, 3, f.col);
-      if (s.mode === 'won') label('You rescued ' + NAMES.bonic + '!', W / 2, 190, 52);
+      if (s.mode === 'won') title('You rescued ' + NAMES.bonic + '!', W / 2, 190, 56, '#ffd23f');
     }
     hud();
     captions();
