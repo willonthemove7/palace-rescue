@@ -395,9 +395,8 @@
     const t = s.t;
     // Edwin and the misleading door
     const cx = LEVEL.cupboard - cam;
-    ART.shape(ART.rect(cx - 56, 296, 112, 144, [56, 56, 0, 0]), '#ffd23f');
-    wood(cx - 46, 306, 92, 134, [46, 46, 0, 0]);
-    ART.shape(ART.oval(cx + 27, 378, 7, 7), '#ffe27a', { w: 2 });
+    SCENE.sprite('door_closed_top', cx - 48, 300, 96, 72);
+    SCENE.sprite('door_closed', cx - 48, 370, 96, 72);
     ART.shape(ART.rect(cx - 57, 250, 114, 40, 8), '#fff8e0', { ink: '#7a4a10', w: 4 });
     label('PRISON?', cx, 274, 20);
     SCENE.shadow(LEVEL.edwin - cam);
@@ -407,15 +406,13 @@
       const w = Math.sin(t * 5) * 4;
       const jx = j - cam;
       SCENE.shadow(jx, 38);
-      ART.shape(ART.path([jx - 34 - w, FLOOR], [jx - 34 - w, FLOOR - 56 + w * 2, jx + 34 + w, FLOOR - 56 + w * 2, jx + 34 + w, FLOOR]),
-        '#ff6cbd', { shade: [ART.oval(jx - 24, FLOOR - 4, 30, 22), '#d93a95'], light: [ART.oval(jx + 13, FLOOR - 31, 11, 6)] });
-      for (const dx of [-10, 12]) { ART.ell(jx + dx, FLOOR - 20, 5, 7, '#241536'); ART.ell(jx + dx + 1, FLOOR - 23, 2, 2, '#fff'); }
+      SCENE.sprite(Math.floor(t * 4) % 2 ? 'slime_normal_walk_a' : 'slime_normal_walk_b', jx - 42, FLOOR - 82, 84);
     }
     for (const st of s.stars) {
       if (st.got) continue;
       const y = st.y - 22 + Math.sin(t * 3 + st.x) * 4;
       SCENE.glow(st.x - cam, y, 40, 'rgba(255,240,130,.85)');
-      ART.star(st.x - cam, y, 20, '#ffc61a', t);
+      SCENE.sprite('star', st.x - cam - 27, y - 27, 54);
     }
     for (const k of s.clankers) {
       SCENE.shadow(k.x - cam);
@@ -462,9 +459,8 @@
       ART.shape(ART.rect(px - 60, 214, 150, 36, 10), '#5a4fa0', { ink: '#ffd23f', w: 4 });
       label('PRISON', px + 15, 233, 22, '#fff');
       if (s.cellOpen === 0) {
-        SCENE.glow(px - 55, 350, 34, 'rgba(255,230,120,.9)');
-        ART.shape(ART.rect(px - 69, 346, 28, 24, 6), '#ffd23f');
-        ART.shape(ART.oval(px - 55, 356, 4, 6), '#7a4a10', { ink: null });
+        SCENE.glow(px - 55, 350, 38, 'rgba(255,230,120,.9)');
+        SCENE.sprite('key_yellow', px - 82, 326, 54);
       }
     }
     shimmer(cam);

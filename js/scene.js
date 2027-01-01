@@ -5,6 +5,14 @@
   const W = 960, H = 540, FLOOR = LEVEL.floor;
   let c;
 
+  // Artwork from Kenney's New Platformer Pack (CC0), see assets/kenney/License.txt.
+  const images = {};
+  function sprite(name, x, y, w, h = w) {
+    let img = images[name];
+    if (!img) { img = images[name] = new Image(); img.src = 'assets/kenney/' + name + '.png'; }
+    if (img.complete && img.naturalWidth) c.drawImage(img, x, y, w, h);
+  }
+
   function grad(x0, y0, x1, y1, ...stops) {
     const g = c.createLinearGradient(x0, y0, x1, y1);
     stops.forEach((s, i) => g.addColorStop(i / (stops.length - 1), s));
@@ -21,15 +29,9 @@
   }
 
   function outside(cam, t) {
-    c.fillStyle = grad(0, 0, 0, FLOOR, '#3f8ff0', '#8fd3ff', '#ffdcb0');
+    c.fillStyle = '#dff4ff';
     c.fillRect(0, 0, W, H);
-    glow(120, 90, 150, 'rgba(255,245,180,.95)');
-    A.ell(120, 90, 36, 36, '#fff6c0');
-    each(cam * 0.08 - t * 8, 330, 120, (x, i) => {
-      const y = 70 + (Math.abs(i) % 3) * 34;
-      for (const [dx, dy, r] of [[0, 8, 24], [30, -4, 32], [64, 6, 26], [36, 14, 30]]) A.ell(x + dx, y + dy, r, r * 0.72, 'rgba(255,255,255,.92)');
-    });
-    each(cam * 0.2, 420, 300, x => A.ell(x, FLOOR + 40, 300, 170, '#8fc9a0'));
+    each(cam * 0.25, 540, 540, x => sprite('background_color_hills', x, -40, 541));
     each(cam * 0.45, 520, 260, x => {           // distant palace towers
       for (const [dx, h, w] of [[0, 230, 60], [66, 300, 76], [148, 200, 56]]) {
         A.shape(A.rect(x + dx, FLOOR - h, w, h, 4), grad(x + dx, 0, x + dx + w, 0, '#ffc9dd', '#d98bb8'), { ink: '#8a4d86' });
@@ -41,9 +43,8 @@
         A.box(x + dx + w / 2 - 9, FLOOR - h + 26, 18, 30, 9, '#6a4a9a');
       }
     });
-    each(cam * 0.75, 210, 80, (x, i) => {        // hedges and flowers
-      A.shape(A.oval(x, FLOOR - 4, 62, 34 + (Math.abs(i) % 2) * 12), '#3fa45a', { light: [A.oval(x + 18, FLOOR - 28, 30, 14), '#63c476'], ink: '#23683c' });
-      for (const dx of [-28, 2, 30]) A.ell(x + dx, FLOOR - 14 - Math.abs(dx % 7), 5, 5, ['#ff7aa8', '#fff27a', '#fff'][(dx + 30) % 3]);
+    each(cam * 0.75, 210, 80, (x, i) => {
+      sprite(Math.abs(i) % 2 ? 'bush' : 'grass', x - 40, FLOOR - 76, 80);
     });
   }
 
@@ -81,11 +82,8 @@
       A.shape(A.rect(x - 21, 30, 42, FLOOR - 30, 4), grad(x - 21, 0, x + 21, 0, ...(prison ? ['#8d8fc4', '#c9cbee', '#6a6ca3'] : ['#e9bd93', '#fff0d6', '#c98f72'])), { ink: '#5a3552' });
       for (const dx of [-8, 8]) A.line([[x + dx, 56], [x + dx, FLOOR - 40]], 'rgba(90,50,80,.18)', 4);
       for (const y of [30, FLOOR - 28]) A.shape(A.rect(x - 32, y, 64, 24, 6), grad(0, y, 0, y + 24, '#ffe38a', '#d59a2c'), { ink: '#7a4a10' });
-      const flame = 1 + Math.sin(t * 11 + i) * 0.12;
-      glow(x, 232, 70 * flame, 'rgba(255,200,90,.6)');
-      A.shape(A.path([x - 14, 246], [x + 14, 246], [x + 6, 268], [x - 6, 268]), '#d59a2c', { ink: '#7a4a10' });
-      A.shape(A.path([x, 244 - 30 * flame], [x + 16, 232, x, 246], [x - 16, 232, x, 244 - 30 * flame]), '#ffb12e', { ink: '#e0671c', w: 2 });
-      A.ell(x, 236, 4, 8 * flame, '#fff3a8');
+      glow(x, 228, 74 * (1 + Math.sin(t * 11 + i) * 0.1), 'rgba(255,200,90,.6)');
+      sprite(Math.floor(t * 6 + i) % 2 ? 'torch_on_a' : 'torch_on_b', x - 36, 200, 72);
     });
     c.fillStyle = grad(0, 0, 0, 70, '#2a1238', 'rgba(42,18,56,0)');
     c.fillRect(0, 0, W, 70);
@@ -116,19 +114,16 @@
     for (const [a, b] of solid) {
       const x = a - cam, w = b - a;
       if (x > W || x + w < 0) continue;
-      const out = a < LEVEL.door;
-      c.fillStyle = grad(0, FLOOR, 0, H, ...(out ? ['#c98d55', '#7a4a2c'] : ['#8a5aa8', '#3f2560']));
-      c.fillRect(x, FLOOR, w, H - FLOOR);
-      for (let tx = Math.ceil(a / 64) * 64; tx < b - 8; tx += 64) {
-        const sx = tx - cam;
+      const kind = a < LEVEL.door ? 'grass' : 'purple';
+      c.save();
+      c.beginPath(); c.rect(x, FLOOR - 2, w, H - FLOOR + 2); c.clip();
+      for (let tx = Math.floor(a / 64) * 64; tx < b; tx += 64) {
+        const sx = Math.round(tx - cam);
         if (sx < -64 || sx > W) continue;
-        for (let row = 0; row < 3; row++) {
-          const bx = sx + (row % 2) * 32;
-          A.box(bx + 2, FLOOR + 22 + row * 28, Math.min(58, b - cam - bx - 4), 24, 6, 'rgba(255,255,255,.09)');
-        }
+        sprite('terrain_' + kind + '_block_top', sx, FLOOR - 2, 65);
+        sprite('terrain_' + kind + '_block_center', sx, FLOOR + 62, 65);
       }
-      A.shape(A.rect(x, FLOOR, w, 17, 6), out ? grad(0, FLOOR, 0, FLOOR + 17, '#8fe36a', '#3e9a3c') : grad(0, FLOOR, 0, FLOOR + 17, '#ff6a80', '#a51f45'), { ink: A.INK });
-      if (!out) A.line([[x + 5, FLOOR + 13], [x + w - 5, FLOOR + 13]], '#ffd23f', 3);
+      c.restore();
     }
     for (const [a, b] of LEVEL.gaps) {             // striped lips so holes are easy to spot
       for (const x of [a - 16, b + 2]) {
@@ -140,5 +135,5 @@
   // Soft shadow under a character's feet.
   const shadow = (x, w = 30, y = FLOOR + 5) => A.ell(x, y, w, w * 0.2, 'rgba(20,5,40,.28)');
 
-  window.SCENE = { use: ctx => { c = ctx; }, background, floor, glow, shadow };
+  window.SCENE = { use: ctx => { c = ctx; }, background, floor, glow, shadow, sprite };
 })();
