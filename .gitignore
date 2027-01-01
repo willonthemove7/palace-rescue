@@ -1,0 +1,16 @@
+.env
+.env.*
+*.pem
+*.key
+credentials*.json
+node_modules/
+venv/
+.venv/
+*.csv
+*.xls
+*.xlsx
+*.pdf
+exports/
+data-exports/
+.DS_Store
+.claude/

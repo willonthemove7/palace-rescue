@@ -1,0 +1,83 @@
+/* Story data: names, dialogue and level layout. Change names here, then run
+   `node tools/make-voices.js` so the spoken lines match. */
+(function (root) {
+  const NAMES = {
+    bonic: 'Bonic', lulu: 'Lulu', shado: 'Shado', shimmer: 'Shimmer',
+    edwin: 'Edwin', striker: 'Striker', clanker: 'Clanker'
+  };
+
+  // voice and rate are used only by tools/make-voices.js (macOS `say`).
+  const SPEAKERS = {
+    bonic:   { colour: '#12b5a5', voice: 'Junior', rate: 180 },
+    lulu:    { colour: '#e8734a', voice: 'Samantha', rate: 165 },
+    shado:   { colour: '#6a5cff', voice: 'Reed (English (UK))', rate: 150 },
+    shimmer: { colour: '#9a5bd0', voice: 'Daniel', rate: 160 },
+    edwin:   { colour: '#8a9a20', voice: 'Eddy (English (UK))', rate: 170 },
+    striker: { colour: '#b8652c', voice: 'Ralph', rate: 150 },
+    clanker: { colour: '#5d7486', voice: 'Fred', rate: 180 }
+  };
+
+  const LINES = {
+    intro1:   ['bonic',   'Wow! What a big, shiny palace!'],
+    intro2:   ['shimmer', 'Your speed will be mine! Into the prison you go!'],
+    intro3:   ['bonic',   'Help! Lulu! Shado!'],
+    intro4:   ['lulu',    'Shado, {bonic} needs us!'],
+    intro5:   ['shado',   'Then we go together.'],
+    start:    ['lulu',    'Press the arrow to walk. Let us find {bonic}!'],
+    door:     ['shado',   'The big doors are opening.'],
+    star1:    ['lulu',    'A star! We need five for our team move.'],
+    star:     ['lulu',    'Shiny!'],
+    ready:    ['shado',   'Five stars. Our team move is ready.'],
+    gap:      ['shado',   'A hole. Press jump!'],
+    fell:     ['lulu',    'Oopsie! Let us try again.'],
+    jelly:    ['lulu',    'Wobbly jelly! Jump over it!'],
+    boing:    ['lulu',    'Squish! That tickles.'],
+    hear:     ['lulu',    'Shado, did you hear that? Someone is coming!'],
+    stay:     ['shado',   'Stay close. We will get through together.'],
+    bonic1:   ['bonic',   'I am in here! Keep going, team!'],
+    edwin1:   ['edwin',   'The prison is through this door! Or, perhaps not!'],
+    edwin2:   ['shado',   'Hmm. I do not trust {edwin}.'],
+    cupboard: ['lulu',    'This is not a prison. It is a broom cupboard!'],
+    edwin3:   ['edwin',   'Tee hee! My mistake!'],
+    right:    ['bonic',   'Not that way! This way!'],
+    clank1:   ['clanker', 'Clink, clank! Who goes there?'],
+    clank2:   ['lulu',    'Silly guards. Jump over them!'],
+    bump:     ['clanker', 'Boop! Back you go!'],
+    striker1: ['striker', 'Halt! Nobody passes this gate!'],
+    need:     ['shado',   'We need more stars. Let us go back and look.'],
+    team:     ['lulu',    'He is huge! Press the big star button!'],
+    move1:    ['shado',   'Ready?'],
+    move2:    ['lulu',    'Team move!'],
+    dizzy:    ['striker', 'Whoa! The room is spinning. I need a little sit down.'],
+    near:     ['bonic',   'You found me! Press the key button!'],
+    locked:   ['shado',   'We must get closer.'],
+    free:     ['bonic',   'I am free! Thank you, team!'],
+    shimmerNo:['shimmer', 'Oh no! My lovely plan!'],
+    cheer:    ['lulu',    'Hooray! We did it!'],
+    proud:    ['shado',   'Together, we can do anything.']
+  };
+
+  const text = id => LINES[id][1].replace(/\{(\w+)\}/g, (_, k) => NAMES[k]);
+
+  // Level units are canvas pixels. The floor top is at y = 440.
+  const LEVEL = {
+    width: 6200,
+    floor: 440,
+    gaps: [[1420, 1540], [2000, 2120]],
+    door: 900,
+    jellies: [1750],
+    edwin: 2420,
+    cupboard: 2640,
+    clankers: [{ min: 3150, max: 3500, speed: 70 }, { min: 3800, max: 4150, speed: 90 }],
+    gate: 4800,
+    cell: 5700,
+    // [x, height above floor]
+    stars: [[480, 50], [700, 50], [1150, 50], [1480, 150], [1900, 50], [2060, 150],
+            [2300, 50], [2900, 50], [3320, 170], [3650, 50], [3975, 170], [4350, 50]],
+    starsNeeded: 5
+  };
+
+  const data = { NAMES, SPEAKERS, LINES, LEVEL, text };
+  if (typeof module !== 'undefined') module.exports = data;
+  else root.DATA = data;
+})(this);

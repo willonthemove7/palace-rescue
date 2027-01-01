@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <title>The Great Palace Rescue</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body data-mode="title">
+  <div id="stage">
+    <canvas id="game" width="960" height="540" aria-label="Game"></canvas>
+
+    <button id="play" class="big only-title">▶ PLAY</button>
+    <button id="skip" class="small only-intro">Skip ⏭</button>
+    <button id="again" class="big only-won">↻ PLAY AGAIN</button>
+    <button id="menu" class="small only-game" aria-label="Pause and sound">⏸</button>
+
+    <div id="controls" class="only-play">
+      <div class="pad">
+        <button id="left" class="ctl" aria-label="Walk left">◀</button>
+        <button id="right" class="ctl" aria-label="Walk right">▶</button>
+      </div>
+      <div class="pad">
+        <button id="act" class="ctl action"><span class="icon">★</span><span class="word">TEAM</span></button>
+        <button id="jump" class="ctl jump"><span class="icon">⬆</span><span class="word">JUMP</span></button>
+      </div>
+    </div>
+
+    <div id="pause" hidden>
+      <div class="panel">
+        <h2>Paused</h2>
+        <button id="resume" class="big">▶ Keep playing</button>
+        <label>Talking <input id="vol-voice" type="range" min="0" max="100"></label>
+        <label>Sounds <input id="vol-sfx" type="range" min="0" max="100"></label>
+        <label>Music <input id="vol-music" type="range" min="0" max="100"></label>
+        <div class="row">
+          <button id="mute" class="small">🔊 Sound is on</button>
+          <button id="restart" class="small">↻ Start again</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="turn">↻ Turn the screen sideways for bigger buttons</div>
+
+  <script src="js/data.js"></script>
+  <script src="js/voices.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/art.js"></script>
+  <script src="js/game.js"></script>
+</body>
+</html>
