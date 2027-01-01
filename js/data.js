@@ -49,10 +49,19 @@
     move1:    ['shado',   'Ready?'],
     move2:    ['lulu',    'Team move!'],
     dizzy:    ['striker', 'Whoa! The room is spinning. I need a little sit down.'],
+    boss1:    ['shimmer', 'Stop right there! Nobody takes my prisoner!'],
+    boss2:    ['lulu',    'Jump over his bubbles!'],
+    boss3:    ['shado',   'When his shield goes away, press the star button!'],
+    shield:   ['shado',   'Wait for the shield to go.'],
+    boop:     ['shimmer', 'Bubble bounce! Tee hee!'],
+    hit1:     ['shimmer', 'Ouch! My shiny star!'],
+    hit2:     ['shimmer', 'Hey! Not my shoulder pads!'],
+    hit3:     ['shimmer', 'All my shine is gone! Okay, okay. You win!'],
+    beaten:   ['lulu',    'We beat {shimmer}! Now, to the prison!'],
     near:     ['bonic',   'You found me! Press the key button!'],
     locked:   ['shado',   'We must get closer.'],
     free:     ['bonic',   'I am free! Thank you, team!'],
-    shimmerNo:['shimmer', 'Oh no! My lovely plan!'],
+    shimmerNo:['shimmer', 'Sorry. I only wanted to be fast like you.'],
     cheer:    ['lulu',    'Hooray! We did it!'],
     proud:    ['shado',   'Together, we can do anything.']
   };
@@ -70,6 +79,8 @@
     cupboard: 2640,
     clankers: [{ min: 3150, max: 3500, speed: 70 }, { min: 3800, max: 4150, speed: 90 }],
     gate: 4800,
+    // The showdown with Shimmer: where it starts and where Shimmer stands.
+    boss: { start: 5000, x: 5360, hits: 3 },
     cell: 5700,
     // [x, height above floor]
     stars: [[480, 50], [700, 50], [1150, 50], [1480, 150], [1900, 50], [2060, 150],

@@ -172,7 +172,7 @@
       arm(13, -50, swing, teal, cream, air || cheer);
     },
 
-    shimmer({ t, step }) {
+    shimmer({ t, step, damage }) {
       const flap = Math.sin(t * 3) * 6, armour = '#dcd8fb', dark = '#a59edb';
       shape(path([-10, -80], [-40, -60, -50 - flap, -30, -52 - flap, -2], [-30, -14], [-12, -2], [10, -20]),
         '#8238c4', { shade: [oval(-40, -20, 18, 44), '#5b1f96'] });
@@ -181,13 +181,22 @@
       shape(path([-26, -72], [0, -86, 26, -72], [19, -28], [0, -20, -19, -28]), armour,
         { shade: [oval(-24, -38, 22, 40), dark], light: [oval(12, -64, 9, 16)] });
       shape(path([0, -68], [13, -52], [0, -34], [-13, -52]), '#ff7ad6', { light: [oval(4, -58, 4, 7)] });
-      for (const x of [-27, 27]) ball(x, -70, 15, 13, armour, dark);
-      ball(3, -100, 25, 25, '#c3bdf0', '#918ac9');
-      shape(rect(-9, -108, 34, 24, 11), '#f4cba6', { w: 2.5 });
-      eyes(t, 1, -99, 16, 5.5, 6, '#8a2bd0', { lid: 0.55, skin: '#c3bdf0', brow: 0 });
-      stroke([4, -89, 14, -86, 22, -93], INK, 3);
-      stroke([2, -124, 0, -133, 4, -138], '#c3bdf0', 5);
-      ART.star(5, -147, 14, '#fff27a', t);
+      if (damage < 2) for (const x of [-27, 27]) ball(x, -70, 15, 13, armour, dark);
+      if (damage < 3) {
+        ball(3, -100, 25, 25, '#c3bdf0', '#918ac9');
+        shape(rect(-9, -108, 34, 24, 11), '#f4cba6', { w: 2.5 });
+        eyes(t, 1, -99, 16, 5.5, 6, '#8a2bd0', { lid: 0.55, skin: '#c3bdf0', brow: 0 });
+        stroke([4, -89, 14, -86, 22, -93], INK, 3);
+      } else {                       // helmet gone: messy hair and a sheepish face
+        ball(3, -100, 22, 22, '#f4cba6', '#d9a57f');
+        shape(path([-20, -104], [-26, -134, -6, -122], [0, -142, 8, -122], [26, -136, 25, -108], [10, -118, -20, -104]), '#8238c4');
+        eyes(t, 2, -101, 15, 5.5, 7, '#8a2bd0', { brow: -3 });
+        stroke([7, -87, 13, -91, 20, -87], INK, 3);
+      }
+      if (damage < 1) {
+        stroke([2, -124, 0, -133, 4, -138], '#c3bdf0', 5);
+        ART.star(5, -147, 14, '#fff27a', t);
+      }
       arm(22, -66, 0.3, armour, '#7a5bd0', false, 11);
     },
 
@@ -263,13 +272,13 @@
     if (r > 12) shape(oval(x - r * 0.2, y - r * 0.28, r * 0.16, r * 0.26, 0.6), 'rgba(255,255,255,.75)', { ink: null });
   }
 
-  function draw(name, x, y, { t = 0, step = 0, face = 1, scale = 1, kind = 0, tilt = 0, air = false, cheer = false } = {}) {
+  function draw(name, x, y, { t = 0, step = 0, face = 1, scale = 1, kind = 0, tilt = 0, air = false, cheer = false, damage = 0 } = {}) {
     const bob = air ? 0 : step ? Math.abs(Math.cos(step)) * -3 : Math.sin(t * 2.5 + x * 0.01) * 0.8;
     c.save();
     c.translate(x, y + bob * scale);
     c.rotate(tilt + (step && !air && name !== 'striker' ? face * 0.06 : 0));
     c.scale(face * scale, scale);
-    CHARS[name]({ t, step, kind, air, cheer });
+    CHARS[name]({ t, step, kind, air, cheer, damage });
     c.restore();
   }
 

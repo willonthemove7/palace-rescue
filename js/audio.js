@@ -120,6 +120,8 @@
     keys:    () => [0, 0.09, 0.17, 0.31, 0.38].forEach((at, i) => tone(1500 + i * 170, 0.09, { type: 'triangle', gain: 0.07, at })),
     cell:    () => { noise(0.9, { freq: 1800, to: 300, gain: 0.14, at: 0.5 }); [0.5, 0.65, 0.8].forEach(at => tone(260, 0.12, { type: 'square', gain: 0.04, at })); },
     victory: () => [523, 659, 784, 1047, 784, 1047, 1319].forEach((f, i) => tone(f, i === 6 ? 1.2 : 0.3, { type: 'triangle', gain: 0.18, at: i * 0.18 })),
+    zap:     () => { tone(500, 0.3, { type: 'triangle', to: 1500, gain: 0.14 }); noise(0.25, { freq: 2500, gain: 0.06, type: 'bandpass' }); },
+    bubble:  () => tone(220, 0.25, { to: 520, gain: 0.09 }),
     nope:    () => tone(330, 0.2, { to: 262, gain: 0.1 })
   };
 
