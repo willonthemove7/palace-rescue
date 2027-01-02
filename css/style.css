@@ -16,6 +16,7 @@ body { display: flex; flex-direction: column; align-items: center; justify-conte
 #stage {
   position: relative;
   width: min(100vw, 100vh * 16 / 9);
+  width: min(100vw, 100dvh * 16 / 9);   /* leaves room for a phone browser's address bar */
   aspect-ratio: 16 / 9;
 }
 canvas { width: 100%; height: 100%; display: block; }
@@ -85,7 +86,8 @@ body[data-mode="team"] .only-play { display: flex !important; }
   padding: 16px 24px;
   display: flex; flex-direction: column; gap: 10px;
   width: min(440px, 92vw);
-  max-height: 96vh; overflow: auto;
+  max-height: 96vh; max-height: 96dvh; overflow: auto;
+  touch-action: pan-y;
   color: #3b2a52;
   text-align: center;
 }
@@ -96,4 +98,12 @@ body[data-mode="team"] .only-play { display: flex !important; }
 #turn { display: none; color: #fff; padding: 18px; text-align: center; }
 @media (orientation: portrait) {
   #turn { display: block; }
+}
+
+/* Phones held sideways: a shorter pause panel so nothing is cut off. */
+@media (orientation: landscape) and (max-height: 430px) {
+  .panel { gap: 4px; padding: 8px 20px; }
+  .panel h2 { font-size: 18px; }
+  .panel .big { font-size: 18px; padding: .2em 1.2em; }
+  .panel label input { height: 30px; }
 }
