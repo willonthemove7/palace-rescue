@@ -83,27 +83,28 @@
   }
 
   const BUILD = {
+    // Lulu is an animated KayKit model (hat off), with her hair buns added.
     lulu: () => rig((r, b) => {
-      const skin = mat('#c98f5c'), hair = mat('#33190f', 0.85), jacket = mat('#ffc727', 0.55), pink = mat('#ff5d8f', 0.45);
-      standardLegs(r, b, { x: 0.14, hip: 0.62, len: 0.44, radius: 0.11, material: mat('#3473a8', 0.8), shoe: mat('#e8475f', 0.4), foot: 0.14 });
-      add(b, cyl(0.22, 0.34, 0.62), jacket, 0, 0.9);
-      add(b, sph(0.23), jacket, 0, 1.18).scale.set(1, 0.7, 0.9);
-      standardArms(r, b, { x: 0.31, y: 1.18, len: 0.36, radius: 0.08, material: jacket, hand: skin, handR: 0.095 });
-      add(b, torus(0.31, 0.03), mat('#8f2f52'), 0, 0.98).rotation.set(1.25, 0.65, 0);
-      add(b, box(0.16, 0.24, 0.28), pink, 0.38, 0.72, 0.03);
-      add(b, starGeo(0.07), mat('#fff3a8', 0.3, 0.4), 0.47, 0.72, 0.03).rotation.y = Math.PI / 2;
-      const head = r.head = group(b, 0, 1.66);
-      add(head, sph(0.43), skin);
-      add(head, dome(0.46, 0.55), hair, 0, 0.02, -0.03).rotation.x = -0.45;
-      for (const s of [-1, 1]) add(head, sph(0.23), hair, s * 0.36, 0.36, -0.1);
-      add(head, torus(0.4, 0.045, Math.PI), pink, 0, 0.1, 0.12).rotation.x = -0.35;
+      const kit = r.kit = KIT.build('lulu');
+      b.add(kit.model);
+      const head = kit.bone('head');
+      const hair = mat('#33190f', 0.85), pink = mat('#ff5d8f', 0.45);
       for (const s of [-1, 1]) {
-        r.eyes.push(eye(head, s * 0.155, 0, 0.37, 0.11, '#6b3a14'));
-        add(head, torus(0.09, 0.016, Math.PI * 0.7), hair, s * 0.16, 0.11, 0.42).rotation.z = Math.PI * 0.15;
-        add(head, sph(0.07), mat('#e4736e', 0.7), s * 0.26, -0.13, 0.31).scale.z = 0.3;
+        const bun = group(head);
+        bun.position.copy(head.worldToLocal(new T.Vector3(s * 0.46, 2.06, -0.08)));
+        add(bun, sph(0.23), hair);
+        add(bun, torus(0.15, 0.045), pink, -s * 0.14, -0.1, 0).rotation.set(Math.PI / 2, s * 0.6, 0);
       }
-      add(head, sph(0.045), skin, 0, -0.1, 0.43);
-      add(head, torus(0.1, 0.022, Math.PI), mat('#8a2a40'), 0, -0.17, 0.39).rotation.z = Math.PI;
+      // A friendlier face than the model's own: raised brows, a smile, rosy cheeks and eye shine.
+      const face = group(head);
+      face.position.copy(head.worldToLocal(new T.Vector3(0, 0, 0)));
+      for (const s of [-1, 1]) {
+        add(face, torus(0.09, 0.018, Math.PI * 0.6), hair, s * 0.19, 1.67, 0.455).rotation.z = Math.PI * 0.2;
+        add(face, sph(0.07), mat('#d9685f', 0.7), s * 0.27, 1.45, 0.385).scale.set(1, 0.75, 0.3);
+        add(face, sph(0.022), glowMat('#ffffff'), s * 0.195 + 0.025, 1.635, 0.452);
+      }
+      add(face, sph(0.085), mat('#b97a4c', 0.6), 0, 1.37, 0.4).scale.set(1.25, 0.75, 0.55);   // covers the frown
+      add(face, torus(0.095, 0.022, Math.PI), mat('#8a2a40'), 0, 1.4, 0.455).rotation.z = Math.PI;
     }),
 
     shado: () => rig((r, b) => {
@@ -244,6 +245,11 @@
 
   // walk: running phase. moving/air/cheer: which pose. turn: which way to face.
   function pose(r, { t, walk = 0, moving = false, air = false, cheer = false, turn = 0, dt = 0 }) {
+    if (r.kit) {
+      r.kit.animate(t, cheer ? 'Cheering' : air ? 'Jump_Idle' : moving ? 'Running_A' : 'Idle_A');
+      r.root.rotation.y += (turn - r.root.rotation.y) * (dt ? Math.min(1, dt * 10) : 1);
+      return;
+    }
     const swing = moving && !air ? Math.sin(walk) : 0;
     if (r.legs.length) {
       r.legs[0].rotation.x = air ? -0.7 : swing * 0.85;
