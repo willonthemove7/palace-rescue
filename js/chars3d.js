@@ -82,48 +82,39 @@
     }
   }
 
+  function animated(name, dress) {
+    return rig((r, body) => {
+      const kit = r.kit = KIT.build(name);
+      body.add(kit.model);
+      dress(r, kit);
+      kit.settle();
+    });
+  }
+
   const BUILD = {
-    // Lulu is an animated KayKit model (hat off), with her hair buns added.
-    lulu: () => rig((r, b) => {
-      const kit = r.kit = KIT.build('lulu');
-      b.add(kit.model);
-      const head = kit.bone('head');
+    // Lulu, Shado, Shimmer and Striker are animated KayKit models with our own details added.
+    lulu: () => animated('lulu', (r, kit) => {
+      const head = kit.pin('head');
       const hair = mat('#33190f', 0.85), pink = mat('#ff5d8f', 0.45);
       for (const s of [-1, 1]) {
-        const bun = group(head);
-        bun.position.copy(head.worldToLocal(new T.Vector3(s * 0.46, 2.06, -0.08)));
+        const bun = group(head, s * 0.46, 2.06, -0.08);
         add(bun, sph(0.23), hair);
         add(bun, torus(0.15, 0.045), pink, -s * 0.14, -0.1, 0).rotation.set(Math.PI / 2, s * 0.6, 0);
       }
       // A friendlier face than the model's own: raised brows, a smile, rosy cheeks and eye shine.
-      const face = group(head);
-      face.position.copy(head.worldToLocal(new T.Vector3(0, 0, 0)));
       for (const s of [-1, 1]) {
-        add(face, torus(0.09, 0.018, Math.PI * 0.6), hair, s * 0.19, 1.67, 0.455).rotation.z = Math.PI * 0.2;
-        add(face, sph(0.07), mat('#d9685f', 0.7), s * 0.27, 1.45, 0.385).scale.set(1, 0.75, 0.3);
-        add(face, sph(0.022), glowMat('#ffffff'), s * 0.195 + 0.025, 1.635, 0.452);
+        add(head, torus(0.09, 0.018, Math.PI * 0.6), hair, s * 0.19, 1.67, 0.455).rotation.z = Math.PI * 0.2;
+        add(head, sph(0.07), mat('#d9685f', 0.7), s * 0.27, 1.45, 0.385).scale.set(1, 0.75, 0.3);
+        add(head, sph(0.022), glowMat('#ffffff'), s * 0.195 + 0.025, 1.635, 0.452);
       }
-      add(face, sph(0.085), mat('#b97a4c', 0.6), 0, 1.37, 0.4).scale.set(1.25, 0.75, 0.55);   // covers the frown
-      add(face, torus(0.095, 0.022, Math.PI), mat('#8a2a40'), 0, 1.4, 0.455).rotation.z = Math.PI;
+      add(head, sph(0.085), mat('#b97a4c', 0.6), 0, 1.37, 0.4).scale.set(1.25, 0.75, 0.55);   // covers the frown
+      add(head, torus(0.095, 0.022, Math.PI), mat('#8a2a40'), 0, 1.4, 0.455).rotation.z = Math.PI;
     }),
 
-    shado: () => rig((r, b) => {
-      const coat = mat('#353a5c', 0.7), dark = mat('#1e2038', 0.8), cyan = glowMat('#2ee6d6'), magenta = glowMat('#ff4fd8');
-      standardLegs(r, b, { x: 0.13, hip: 0.75, len: 0.56, radius: 0.1, material: dark, shoe: mat('#20d6c8', 0.35), foot: 0.14 });
-      add(b, cyl(0.24, 0.3, 0.75), coat, 0, 1.08);
-      add(b, sph(0.25), coat, 0, 1.44).scale.set(1.15, 0.7, 0.95);
-      add(b, box(0.05, 0.7, 0.02), cyan, 0, 1.1, 0.28).rotation.x = -0.08;
-      add(b, torus(0.285, 0.025), magenta, 0, 0.92).rotation.x = Math.PI / 2;
-      standardArms(r, b, { x: 0.33, y: 1.42, len: 0.46, radius: 0.075, material: dark, hand: mat('#20d6c8', 0.4), handR: 0.095 });
-      const cape = r.parts.cape = group(b, 0, 1.46, -0.24);
-      add(cape, cyl(0.24, 0.52, 1.25), dark, 0, -0.62).scale.z = 0.22;
-      const head = r.head = group(b, 0, 1.86);
-      add(head, sph(0.33), mat('#8f604a'));
-      add(head, dome(0.41, 0.62), coat, 0, 0.04, -0.07).rotation.x = -0.72;
-      add(head, cone(0.2, 0.42), coat, 0, 0.38, -0.2).rotation.x = -0.65;
-      add(head, box(0.5, 0.15, 0.1), mat('#120c1c', 0.2, 0.4), 0, 0.02, 0.28);
-      for (const s of [-1, 1]) r.eyes.push(add(head, sph(0.05), glowMat('#8dfff3'), s * 0.11, 0.02, 0.34));
-      add(head, torus(0.08, 0.018, Math.PI * 0.8), mat('#2a1420'), 0, -0.13, 0.31).rotation.z = Math.PI * 1.1;
+    shado: () => animated('shado', (r, kit) => {
+      const head = kit.pin('head'), chest = kit.pin('chest');
+      for (const s of [-1, 1]) add(head, sph(0.035), glowMat('#8dfff3'), s * 0.195, 1.6, 0.47);
+      add(chest, box(0.05, 0.4, 0.03), glowMat('#2ee6d6'), 0, 0.95, 0.38);
     }),
 
     bonic: () => rig((r, b) => {
@@ -156,34 +147,23 @@
       add(head, torus(0.1, 0.022, Math.PI), mat('#7a1f3d'), 0, -0.2, 0.5).rotation.z = Math.PI;
     }),
 
-    shimmer: () => rig((r, b) => {
-      const armour = mat('#eeeaff', 0.16, 0.5), dim = mat('#bab2f0', 0.25, 0.45), purple = mat('#7a34b4', 0.8), skin = mat('#f4cba6');
-      standardLegs(r, b, { x: 0.18, hip: 0.66, len: 0.44, radius: 0.13, material: dim, shoe: mat('#7a5bd0', 0.3, 0.5), foot: 0.17 });
-      add(b, cyl(0.42, 0.28, 0.72), armour, 0, 1.02);
-      add(b, sph(0.41), armour, 0, 1.34).scale.set(1, 0.55, 0.85);
-      add(b, once('gem', () => new T.OctahedronGeometry(0.15)), mat('#ff4fc8', 0.1, 0.5), 0, 1.12, 0.38).scale.set(0.9, 1.3, 0.6);
-      standardArms(r, b, { x: 0.5, y: 1.34, len: 0.38, radius: 0.1, material: dim, hand: mat('#7a5bd0', 0.3, 0.5), handR: 0.13 });
-      r.parts.pads = [-1, 1].map((s) => add(b, sph(0.22), armour, s * 0.48, 1.42));
-      add(b, cyl(0.28, 0.68, 1.35), purple, 0, 0.82, -0.36).scale.z = 0.2;
-      const head = r.head = group(b, 0, 1.88);
-      add(head, sph(0.34), skin);
-      const helmet = r.parts.helmet = group(head);
-      add(helmet, dome(0.4, 0.5), armour, 0, 0.04);
-      add(helmet, sph(0.38), dim, 0, 0, -0.1);
-      add(helmet, torus(0.37, 0.045), armour, 0, 0.06).rotation.x = Math.PI / 2;
-      const crest = r.parts.crest = group(head, 0, 0.6, 0);
+    shimmer: () => animated('shimmer', (r, kit) => {
+      const armour = mat('#eeeaff', 0.16, 0.5), purple = mat('#7a34b4', 0.8);
+      const head = kit.pin('head'), chest = kit.pin('chest');
+      add(chest, once('gem', () => new T.OctahedronGeometry(0.15)), mat('#ff4fc8', 0.1, 0.5), 0, 0.95, 0.38).scale.set(0.9, 1.3, 0.6);
+      r.parts.pads = [['upperarm_l', 1], ['upperarm_r', -1]].map(([bone, s]) => {
+        const pad = kit.pin(bone);
+        add(pad, sph(0.2), armour, s * 0.43, 1.18).scale.set(1, 0.85, 1);
+        return pad;
+      });
+      r.parts.helmet = kit.meshes.Helmet;
+      const crest = r.parts.crest = group(head, 0, 2.6, 0);
       add(crest, cyl(0.025, 0.025, 0.22), armour, 0, -0.12);
       add(crest, starGeo(0.17), mat('#fff27a', 0.2, 0.6, { emissive: '#8a7a10' }), 0, 0.08);
       const hair = r.parts.hair = group(head);
-      for (const [x, y, z] of [[0, 0.33, 0], [-0.2, 0.28, 0.05], [0.2, 0.28, 0.05], [0, 0.25, -0.2], [-0.24, 0.16, -0.14], [0.24, 0.16, -0.14]]) {
-        add(hair, sph(0.16), purple, x, y, z);
+      for (const [x, y, z] of [[0, 2.2, 0.05], [-0.27, 2.13, 0.08], [0.27, 2.13, 0.08], [0, 2.1, -0.22]]) {
+        add(hair, sph(0.18), purple, x, y, z);
       }
-      for (const s of [-1, 1]) {
-        r.eyes.push(eye(head, s * 0.12, 0, 0.29, 0.085, '#8a2bd0', skin));
-        const brow = add(head, box(0.15, 0.03, 0.03), mat('#3a1a55'), s * 0.13, 0.13, 0.33);
-        brow.rotation.z = s * 0.35;
-      }
-      add(head, torus(0.09, 0.02, Math.PI * 0.8), mat('#6a2a50'), 0.02, -0.15, 0.31).rotation.z = 0.35;
       r.parts.damage = -1;
     }),
 
@@ -204,24 +184,13 @@
       add(head, sph(0.08), mat('#d99a70'), 0, -0.04, 0.3).scale.set(0.8, 1, 1.3);
     }),
 
-    striker: () => rig((r, b) => {
-      const copper = mat('#f0924a', 0.32, 0.4), dark = mat('#c06a2c', 0.4, 0.4), pale = mat('#ffc07a', 0.3, 0.35);
-      standardLegs(r, b, { x: 0.38, hip: 0.72, len: 0.4, radius: 0.2, material: dark, shoe: mat('#6b3614', 0.5, 0.5), foot: 0.25 });
-      add(b, cyl(0.82, 0.56, 1.25), copper, 0, 1.35);
-      add(b, sph(0.8), copper, 0, 1.92).scale.set(1, 0.5, 0.75);
-      add(b, box(0.85, 0.75, 0.2), pale, 0, 1.4, 0.62);
-      add(b, sph(0.2), glowMat('#ffe27a'), 0, 1.45, 0.74).scale.z = 0.5;
-      for (const s of [-1, 1]) add(b, sph(0.4), dark, s * 0.9, 1.88);
-      standardArms(r, b, { x: 0.98, y: 1.8, len: 0.78, radius: 0.17, material: dark, hand: pale, handR: 0.28, spread: 0.14 });
-      const head = r.head = group(b, 0, 2.55);
-      add(head, sph(0.46), copper);
-      add(head, box(0.62, 0.34, 0.14), mat('#f8dcb8'), 0, -0.02, 0.4);
-      for (const s of [-1, 1]) {
-        r.eyes.push(eye(head, s * 0.15, -0.01, 0.46, 0.085, '#b45a10', copper));
-        add(head, box(0.2, 0.05, 0.05), dark, s * 0.16, 0.13, 0.5).rotation.z = s * 0.3;
-      }
-      add(head, torus(0.11, 0.025, Math.PI * 0.7), mat('#6a2a20'), 0, -0.27, 0.43).rotation.z = Math.PI * 0.15;
-      add(head, cone(0.12, 0.42), mat('#ffd23f', 0.3, 0.6), 0, 0.6);
+    striker: () => animated('striker', (r, kit) => {
+      const head = kit.pin('head'), copper = mat('#f0924a', 0.32, 0.4);
+      add(head, dome(0.53, 0.42), copper, 0, 1.72, -0.02);
+      add(head, torus(0.51, 0.045), mat('#c06a2c', 0.4, 0.4), 0, 1.84, -0.02).rotation.x = Math.PI / 2;
+      add(head, cone(0.12, 0.42), mat('#ffd23f', 0.3, 0.6), 0, 2.42, -0.02);
+      add(kit.pin('chest'), sph(0.13), glowMat('#ffe27a'), 0, 0.95, 0.36).scale.z = 0.5;
+      r.root.children[0].scale.setScalar(1.35);   // the biggest guard
     }),
 
     clanker: (kind = 0) => rig((r, b) => {

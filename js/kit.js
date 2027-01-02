@@ -50,9 +50,11 @@
     data.nodes.forEach((n, i) => (n.parent < 0 ? model : nodes[n.parent]).add(nodes[i]));
     model.updateMatrixWorld(true);
     const skeleton = new T.Skeleton(data.joints.map((i) => nodes[i]), inverses);
+    const meshes = {};
     data.meshes.forEach((m, k) => {
       const mesh = m.joints ? new T.SkinnedMesh(geometries[k], material) : new T.Mesh(geometries[k], material);
       mesh.castShadow = true;
+      meshes[m.name.split('_').pop()] = mesh;
       mesh.frustumCulled = false;   // the bounds do not follow the animation
       if (m.joints) {
         model.add(mesh);
@@ -79,9 +81,17 @@
       }
       mixer.update(Math.min(gap, 0.1));
     }
-    mixer.update(0);
-    model.updateMatrixWorld(true);
-    return { model, bone: (n) => model.getObjectByName(n), animate };
+    // A group that follows a bone but is measured like the model standing still.
+    // Call it before settle(), while the bones are still in their starting pose.
+    function pin(bone) {
+      const b = model.getObjectByName(bone), g = new T.Group();
+      model.updateMatrixWorld(true);
+      new T.Matrix4().copy(b.matrixWorld).invert().decompose(g.position, g.quaternion, g.scale);
+      b.add(g);
+      return g;
+    }
+    const settle = () => mixer.update(0);   // leave the T-pose even if never animated
+    return { model, meshes, pin, settle, animate };
   }
 
   window.KIT = { build };

@@ -86,6 +86,14 @@ def read_png(data):
     return w, h, bpp, rows
 
 
+SHADO = {(0, 0): "#8f604a", (0, 1): "#1e2038", (1, 0): "#262a48", (1, 1): "#3b4168", (0, 3): "#2ee6d6",
+         (0, 5): "#262a48", (0, 6): "#ff4fd8", (1, 7): "#ff4fd8", (2, 3): "#20d6c8", (2, 7): "#1e2038"}
+SHIMMER = {(0, 1): "#7a34b4", (0, 3): "#e4e0ff", (0, 7): "#cfc8fb", (0, 4): "#7a5bd0", (0, 6): "#7a5bd0",
+           (1, 0): "#7a34b4", (1, 1): "#ff4fc8", (1, 2): "#bab2f0", (1, 7): "#7a5bd0"}
+STRIKER = {(0, 1): "#8a3f1c", (0, 3): "#ffd23f", (0, 6): "#c06a2c", (0, 7): "#f0924a", (1, 2): "#c06a2c",
+           (1, 3): "#6b3614", (1, 5): "#c06a2c", (1, 6): "#6b3614", (1, 7): "#6b3614", (2, 3): "#6b3614",
+           (2, 7): "#c06a2c", (3, 1): "#ffc07a"}
+
 # The texture is a sheet of colour patches, 8 across and 4 down. (row, column): new colour.
 SKIN, YELLOW, JEANS, RED, PINK, HAIR = "#b97a4c", "#ffc727", "#3f7fb5", "#e8475f", "#ff5d8f", "#4a2617"
 LULU = {(0, 0): SKIN, (2, 7): SKIN, (3, 6): SKIN, (3, 7): SKIN, (0, 1): HAIR,
@@ -93,7 +101,7 @@ LULU = {(0, 0): SKIN, (2, 7): SKIN, (3, 6): SKIN, (3, 7): SKIN, (0, 1): HAIR,
         (0, 3): PINK, (0, 4): PINK, (1, 3): PINK}
 
 
-def texture(png, colours, size=256):
+def texture(png, colours, size=128):
     w, h, bpp, rows = read_png(png)
     step = w // size
     px = [[rows[y * step][x * step * bpp:x * step * bpp + 3] for x in range(size)] for y in range(size)]
@@ -126,6 +134,15 @@ def without_brows(g, position, index):
     return keep
 
 
+def armour_chest(uv):
+    """Move the guard's bare chest from the skin patch to the pale armour patch."""
+    for i in range(0, len(uv), 2):
+        if uv[i] < 0.125 and uv[i + 1] < 0.25:
+            uv[i] += 0.125
+            uv[i + 1] += 0.75
+    return uv
+
+
 def character(file, hide, colours):
     g = Glb(member(chars, f"Characters/gltf/{file}.glb"))
     j = g.j
@@ -146,6 +163,8 @@ def character(file, hide, colours):
             if "skin" in n:
                 mesh["joints"] = pack("H", g.acc(a["JOINTS_0"]))
                 mesh["weights"] = pack("f", g.acc(a["WEIGHTS_0"]))
+            if n["name"] == "Barbarian_Body":
+                mesh["uv"] = pack("f", armour_chest(g.acc(a["TEXCOORD_0"])))
             meshes.append(mesh)
     skin = j["skins"][0]
     image = j["bufferViews"][j["images"][0]["bufferView"]]
@@ -176,7 +195,10 @@ def clips(wanted):
 
 
 models = {
-    "characters": {"lulu": character("Mage", {"Hat", "Cape"}, LULU)},
+    "characters": {"lulu": character("Mage", {"Hat", "Cape"}, LULU),
+                   "shado": character("Rogue_Hooded", set(), SHADO),
+                   "shimmer": character("Knight", {"HelmetVisor"}, SHIMMER),
+                   "striker": character("Barbarian", {"BearHat"}, STRIKER)},
     "clips": clips({"General": {"Idle_A"}, "MovementBasic": {"Running_A", "Jump_Idle"},
                     "Simulation": {"Cheering"}}),
 }
