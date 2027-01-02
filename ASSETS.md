@@ -9,3 +9,4 @@
 | Spoken voices | `js/voices.js` | Generated on this Mac with the Kokoro-82M model through `kokoro-onnx` (voices am_puck, af_heart, bm_george, bm_fable, bm_lewis, am_onyx, am_echo) | Model: Apache 2.0. Wrapper: MIT | Review before public release |
 | Fonts | `style.css` | Fonts already on the device; none shipped | n/a | OK |
 | Character names | `js/data.js` | Working names from the PRD | No trademark check done | **Check before release** |
+| Lulu, Shado, Shimmer and Striker models and animations (KayKit Adventurers 2.0, Character Animations 1.1, recoloured) | `js/models.js` | Kay Lousberg, CC0, kaylousberg.com |
