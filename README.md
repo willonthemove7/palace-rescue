@@ -56,3 +56,7 @@ Watch where the child succeeds, hesitates, gets confused or loses interest:
 - Favourite characters and lines:
 - Too long, too fast, too hard:
 - Sounds too loud or repetitive:
+
+## One file for another device
+
+`python3 tools/make-single.py` writes `dist/The-Great-Palace-Rescue.html`, the whole game in one file. Run it again after any change.
