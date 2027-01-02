@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Turn the KayKit downloads into js/models.js, which the game can load from disk.
+"""Turn the KayKit downloads into js/generated/models.js, which the game can load from disk.
 
-Needs the two free zips in the project folder (they are not committed):
+Needs the two free zips in source-packs/ (they are not committed):
   KayKit_Adventurers_2.0_FREE.zip, KayKit_Character_Animations_1.1.zip
 Run: python3 tools/make-models.py
 """
@@ -14,8 +14,8 @@ import zipfile
 import zlib
 
 root = pathlib.Path(__file__).resolve().parent.parent
-chars = zipfile.ZipFile(root / "KayKit_Adventurers_2.0_FREE.zip")
-anims = zipfile.ZipFile(root / "KayKit_Character_Animations_1.1.zip")
+chars = zipfile.ZipFile(root / "source-packs" / "KayKit_Adventurers_2.0_FREE.zip")
+anims = zipfile.ZipFile(root / "source-packs" / "KayKit_Character_Animations_1.1.zip")
 
 
 def member(z, end):
@@ -202,7 +202,7 @@ models = {
     "clips": clips({"General": {"Idle_A"}, "MovementBasic": {"Running_A", "Jump_Idle"},
                     "Simulation": {"Cheering"}}),
 }
-out = root / "js" / "models.js"
+out = root / "js" / "generated" / "models.js"
 out.write_text("/* Made by tools/make-models.py from KayKit packs (CC0, kaylousberg.com). */\n"
                f"window.MODELS = {json.dumps(models, separators=(',', ':'))};\n")
 print(f"{out} ({out.stat().st_size / 1e6:.1f} MB)")

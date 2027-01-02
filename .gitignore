@@ -16,4 +16,5 @@ data-exports/
 .claude/
 models/
 dist/
+source-packs/
 *.zip

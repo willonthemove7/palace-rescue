@@ -28,10 +28,25 @@ on the tablet. Turn it sideways. Stop the server with Ctrl+C.
 After Striker, jump over the bubbles and press the star button while Shimmer's shield is down.
 Three hits win. Nobody gets hurt: pieces of armour pop off and Shimmer gives up.
 
+## Folders
+
+| Folder | What is in it |
+|---|---|
+| `index.html` | Double-click to play |
+| `css/` | Page styling |
+| `js/` | Game rules, words and sound. `js/3d/` draws the 3D world |
+| `js/generated/` | Voices and character models, made by the scripts in `tools/` |
+| `vendor/` | Three.js |
+| `tools/` | Scripts that rebuild the voices, models and single file |
+| `docs/` | Asset register |
+
+Not kept in Git: `dist/` (the single file), `source-packs/` (KayKit zips, needed only by
+`tools/make-models.py`), `models/` and `.venv/` (needed only by `tools/make-voices.py`).
+
 ## Changing things
 
 - Names, lines, level layout: `js/data.js`
-- 3D characters: `js/chars3d.js`. 3D scenery and camera: `js/world3d.js`
+- 3D characters: `js/3d/chars3d.js`. 3D scenery and camera: `js/3d/world3d.js`
 - After changing a name or line: `.venv/bin/python tools/make-voices.py` (needs a Mac and Node)
 
 Voice setup, needed once (the `.venv` and `models` folders are not kept in Git):
@@ -45,7 +60,7 @@ Voice setup, needed once (the `.venv` and `models` folders are not kept in Git):
 
 ## Before sharing publicly
 
-- Check the asset register (`ASSETS.md`).
+- Check the asset register (`docs/ASSETS.md`).
 - Check the character names. "Bonic" and "Shado" are close to well-known franchise names.
 
 ## Play-test notes (PRD section 12)
